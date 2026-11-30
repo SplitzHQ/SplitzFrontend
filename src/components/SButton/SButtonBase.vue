@@ -5,8 +5,8 @@ import { computed, useSlots } from "vue";
 import type { ButtonSize, ButtonVariant } from "./button";
 
 /**
- * The look of every button in the app. Only SButton, SIconButton and SLinkButton use it.
- * They render the real `<button>` or link around it and add the behavior. Pages must not import it.
+ * The look of every button in the app. SButton, SIconButton and SLinkButton wrap it with a real `<button>` or link.
+ * See `COMPONENT_GUIDE` in `button.usage.ts` for when a page or component may import it directly.
  */
 export interface ButtonBaseProps {
   variant?: ButtonVariant;
@@ -250,10 +250,9 @@ const shouldSpinnerCoverContent = computed(() => !iconOnly && slots["icon-left"]
     --_outline-disabled-text: var(--core-alpha-white-40);
   }
 
-  // A parent can set `--s-button-ghost-icon` to change the icon color. See `ICON_RULES` in `button.usage.ts`.
   .variant-ghost {
     --_text: var(--base-text-primary);
-    --_icon-color: var(--s-button-ghost-icon, var(--base-fg-primary));
+    --_icon-color: var(--base-fg-primary);
 
     @include hover {
       --_bg: var(--base-bg-neutral);

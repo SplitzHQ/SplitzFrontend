@@ -7,6 +7,8 @@ import BrandHomeLogo from "@/components/BrandWordmark/BrandHomeLogo.vue";
 import BrandOpeningOverlay from "@/components/BrandWordmark/BrandOpeningOverlay.vue";
 import AvatarMenu from "@/components/Notification/AvatarMenu.vue";
 import NotificationBell from "@/components/Notification/NotificationBell.vue";
+import { BUTTON_ROOT_CLASS } from "@/components/SButton/button";
+import SButtonBase from "@/components/SButton/SButtonBase.vue";
 import SIconButton from "@/components/SButton/SIconButton.vue";
 
 import HomeSearchBar from "./HomeSearchBar.vue";
@@ -23,11 +25,12 @@ const keyword = defineModel<string>({ default: "" });
 const { $t } = useFluent();
 
 /**
- * Tailwind classes for the filter icon button inside `HomeSearchBar`: a small `ghost` `SIconButton` with a brand icon
- * and translucent `comp-search-filter-*` fill (see "Search filter" in `src/components/SButton/button.usage.ts`).
+ * Tailwind classes applied to `SButtonBase` for the filter icon button inside `HomeSearchBar`: a small `ghost`
+ * icon-only surface with a brand icon and translucent `comp-search-filter-*` fill (see "Search filter" in
+ * `src/components/SButton/button.usage.ts`).
  */
 const HOME_FILTER_BUTTON_CLASS =
-  "bg-comp-search-filter-bg [--s-button-ghost-icon:var(--base-fg-brand)] hover:bg-comp-search-filter-bg-hover active:bg-comp-search-filter-bg-pressed";
+  "bg-comp-search-filter-bg hover:bg-comp-search-filter-bg-hover active:bg-comp-search-filter-bg-pressed";
 
 const headerRoot = useTemplateRef<HTMLElement>("headerRoot");
 const topBarElement = useTemplateRef<HTMLElement>("topBarElement");
@@ -107,9 +110,13 @@ const {
           {{ $t("home-search-placeholder") }}
         </span>
         <span data-morph="filter" class="absolute top-0 left-0 flex">
-          <SIconButton variant="ghost" size="sm" :class="HOME_FILTER_BUTTON_CLASS" tabindex="-1">
-            <PhSlidersHorizontal />
-          </SIconButton>
+          <button type="button" :class="BUTTON_ROOT_CLASS" tabindex="-1">
+            <SButtonBase variant="ghost" size="sm" icon-only :class="HOME_FILTER_BUTTON_CLASS">
+              <template #icon-left>
+                <PhSlidersHorizontal class="text-base-fg-brand" />
+              </template>
+            </SButtonBase>
+          </button>
         </span>
       </div>
 
@@ -148,9 +155,13 @@ const {
     >
       <HomeSearchBar v-model="keyword">
         <template #action>
-          <SIconButton variant="ghost" size="sm" :class="HOME_FILTER_BUTTON_CLASS" :aria-label="$t('home-filter')">
-            <PhSlidersHorizontal />
-          </SIconButton>
+          <button type="button" :class="BUTTON_ROOT_CLASS" :aria-label="$t('home-filter')">
+            <SButtonBase variant="ghost" size="sm" icon-only :class="HOME_FILTER_BUTTON_CLASS">
+              <template #icon-left>
+                <PhSlidersHorizontal class="text-base-fg-brand" />
+              </template>
+            </SButtonBase>
+          </button>
         </template>
       </HomeSearchBar>
     </div>

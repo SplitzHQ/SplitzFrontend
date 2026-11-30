@@ -169,7 +169,7 @@ const settleUp = () => {
             data-test="group-settings"
             @click="showSettings = true"
           >
-            <PhGearSix />
+            <PhGearSix class="text-base-fg-brand" />
           </SIconButton>
         </template>
       </HeaderMobileSecondary>
