@@ -1,3 +1,7 @@
+<!--
+  @fallthroughAttributes true
+  The type check accepts the native attributes of the root element, such as `title`, on this component.
+-->
 <script setup lang="ts">
 import { computed } from "vue";
 

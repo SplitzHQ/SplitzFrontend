@@ -1,33 +1,23 @@
 import { defineConfig, minimal2023Preset } from "@vite-pwa/assets-generator/config";
 
-/** Plate background color of `public/favicon.svg`, matching `--core-color-brand-700`. */
-const BRAND_COLOR = "#4F635A";
-
 /**
- * Resize settings for OS-masked icons (iOS home-screen icon and Android maskable icon).
- *
- * Because the OS applies its own mask, the exported PNG must be an opaque square with no outer margin. Filling the
- * source SVG's rounded corners with `BRAND_COLOR` avoids double-rounded corners, and the glyph needs no extra padding
- * because its outermost point sits at 71% of the icon radius (well inside the 80% maskable safe zone).
+ * Shared PNG encoder options for all generated icons. Uses `quality: 100` because the default (`60`) quantizes into a
+ * palette PNG that introduces banding in the plate gradient and alpha edges.
  */
-const MASKED_ICON_OPTIONS = {
-  padding: 0,
-  resizeOptions: { background: BRAND_COLOR, fit: "contain" },
-} as const;
+export const PNG_OPTIONS = { compressionLevel: 9, quality: 100 } as const;
 
 /**
- * Generates the PWA icons in `public/` from `public/favicon.svg` (`bun run generate-pwa-assets`).
+ * Generates the transparent-background icons in `public/` (`pwa-*` PNGs and `favicon.ico`) from `public/favicon.svg`.
+ * `pwa-assets-masked.config.ts` generates the OS-masked icons from `public/app-icon-masked.svg`.
+ * Run `bun run generate-pwa-assets` after a logo change to run both configs.
  * See `src/components/BrandWordmark/brand.usage.ts` for icon rules.
- *
- * Uses `quality: 100` because the default (`60`) quantizes into a palette PNG that introduces banding in the plate
- * fill and alpha edges.
  */
 export default defineConfig({
   images: ["public/favicon.svg"],
   preset: {
     ...minimal2023Preset,
-    apple: { ...minimal2023Preset.apple, ...MASKED_ICON_OPTIONS },
-    maskable: { ...minimal2023Preset.maskable, ...MASKED_ICON_OPTIONS },
-    png: { compressionLevel: 9, quality: 100 },
+    apple: { sizes: [] },
+    maskable: { sizes: [] },
+    png: PNG_OPTIONS,
   },
 });

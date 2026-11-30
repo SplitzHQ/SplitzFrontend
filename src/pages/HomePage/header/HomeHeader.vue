@@ -4,7 +4,6 @@ import { useFluent } from "fluent-vue";
 import { useTemplateRef, type ComponentPublicInstance } from "vue";
 
 import BrandHomeLogo from "@/components/BrandWordmark/BrandHomeLogo.vue";
-import BrandOpeningOverlay from "@/components/BrandWordmark/BrandOpeningOverlay.vue";
 import AvatarMenu from "@/components/Notification/AvatarMenu.vue";
 import NotificationBell from "@/components/Notification/NotificationBell.vue";
 import { BUTTON_ROOT_CLASS } from "@/components/SButton/button";
@@ -120,7 +119,6 @@ const {
         </span>
       </div>
 
-      <BrandOpeningOverlay />
       <h1><BrandHomeLogo ref="homeLogo" /></h1>
       <!-- Keep top-bar actions stacked above the morphing search proxy (`z-20` over `z-10`). -->
       <div class="relative z-20 flex items-center gap-1">

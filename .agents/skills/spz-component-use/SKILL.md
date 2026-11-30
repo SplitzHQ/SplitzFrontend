@@ -42,6 +42,8 @@ Check the usage file when you change a file in `src/components/`. Update it in t
 
 Also check the design-system page of the component if `devtools/` exists. The page reads the usage file. Commit `devtools/` changes in the `devtools` repository.
 
+The type check rejects undeclared attributes except those listed in `vueCompilerOptions.dataAttributes` in `tsconfig.app.json`.
+
 A new folder in `src/components/` needs an entry in `component-index.ts` and a usage file. The test `src/components/__tests__/component-index.spec.ts` fails without them.
 
 ## Rules for usage files

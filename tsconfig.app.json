@@ -9,5 +9,10 @@
       "@/*": ["./src/*"]
     },
     "noImplicitReturns": true
+  },
+  "vueCompilerOptions": {
+    // Reject undeclared attributes outside the exemption list, such as `href` on a component with a <span> root.
+    "checkUnknownProps": true,
+    "dataAttributes": ["data-*", "aria-*", "role", "hidden", "id", "tabindex"]
   }
 }

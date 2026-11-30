@@ -45,8 +45,12 @@ export type SheetProps = SheetBaseProps &
     | {
         title?: undefined;
         description?: undefined;
-        /** Accessible name required when the sheet has no visible `title`. Pass it as `aria-label` in templates. */
-        "aria-label": string;
+        /**
+         * Accessible name for a sheet with no visible `title`. Pass it as `aria-label` in templates.
+         * Optional in the type because `tsconfig.app.json` lists `aria-*` in `dataAttributes`, so `vue-tsc` strips
+         * `aria-label` before checking component props.
+         */
+        "aria-label"?: string;
       }
   );
 
