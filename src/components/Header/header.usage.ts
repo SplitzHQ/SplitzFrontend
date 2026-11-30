@@ -47,7 +47,7 @@ export const BUTTON_RULES: UsageRule[] = [
     title: "Fallback",
   },
   {
-    rule: 'Put a page action in this slot, as an `SIconButton` with `variant="ghost"` and `size="md"`. Only GroupDetailPage has an action now.',
+    rule: 'Put a page action in this slot, as an `SIconButton` with `variant="ghost"`, `size="md"`, and `text-base-fg-brand` on its icon. Only GroupDetailPage has an action now.',
     title: "The right slot",
   },
 ];

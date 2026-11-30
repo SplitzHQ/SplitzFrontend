@@ -5,11 +5,11 @@ import { useFluent } from "fluent-vue";
 import SButton from "@/components/SButton/SButton.vue";
 
 /**
- * The content of the home page when the search finds no group.
- * It is different from HomeEmptyState, which is for a user who has no groups.
+ * Shown on `HomePage` when a search query matches no groups.
+ * Distinct from `HomeEmptyState`, which is shown when the user has no groups at all.
  */
 export interface HomeNoResultsProps {
-  /** The text that the user searched for. */
+  /** Trimmed search text that produced no matches. */
   keyword: string;
 }
 
@@ -28,7 +28,7 @@ const { $t } = useFluent();
       <span class="mb-2 flex size-12 items-center justify-center rounded-2xl bg-core-alpha-brand-10">
         <PhMagnifyingGlass weight="duotone" class="size-6 text-util-color-brand-700" aria-hidden="true" />
       </span>
-      <!-- The keyword can be one long word, so it must break to stay in the page width. -->
+      <!-- Break long unbroken keywords so they stay within the page width. -->
       <h2 class="w-full text-base font-semibold wrap-anywhere text-base-text-primary">
         {{ $t("home-no-results-title", { keyword }) }}
       </h2>

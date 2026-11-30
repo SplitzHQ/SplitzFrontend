@@ -57,7 +57,8 @@ describe("HeaderMobileSecondary", () => {
   it("gives the ghost icon buttons the brand color", () => {
     const { wrapper } = mountHeader();
 
-    expect(wrapper.get("header").classes()).toContain("[--s-button-ghost-icon:var(--base-fg-brand)]");
+    expect(wrapper.get(`${BACK} svg`).classes()).toContain("text-base-fg-brand");
+    expect(wrapper.get(`${CLOSE} svg`).classes()).toContain("text-base-fg-brand");
   });
 
   it("names the two icon buttons", () => {

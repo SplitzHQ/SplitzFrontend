@@ -6,6 +6,7 @@ import SButton from "@/components/SButton/SButton.vue";
 
 import EmptyStateBackground from "./EmptyStateBackground.vue";
 
+/** Empty state shown on `HomePage` when the signed-in user has no groups yet. */
 const { $t } = useFluent();
 
 const emit = defineEmits<{
