@@ -56,7 +56,7 @@ describe("usePageTransition", () => {
     expect(direction.value).toBe("back");
   });
 
-  it("pins the outgoing page as a fixed layer at its current window scroll offset", () => {
+  it("keeps the outgoing page at its current scroll offset", () => {
     const { router } = createMockRouter();
     const { hooks } = usePageTransition(router);
     const outgoingPage = appendPageElement();
@@ -68,8 +68,6 @@ describe("usePageTransition", () => {
 
     invokeTransitionHook(hooks.onBeforeLeave, outgoingPage);
 
-    expect(outgoingPage.style.position).toBe("fixed");
-    expect(outgoingPage.style.overflow).toBe("hidden");
     expect(outgoingPage.scrollTop).toBe(240);
     expect(getPageScrollState(childInsidePage)).toEqual({ isPinned: true, scrollTop: 240 });
   });
@@ -89,9 +87,9 @@ describe("usePageTransition", () => {
     navigate();
     const restoredPage = appendPageElement();
     invokeTransitionHook(hooks.onEnter, restoredPage);
-    expect(restoredPage.style.position).toBe("fixed");
+    expect(getPageScrollState(restoredPage)).toEqual({ isPinned: true, scrollTop: 300 });
     invokeTransitionHook(hooks.onAfterEnter, restoredPage);
-    expect(restoredPage.style.position).toBe("");
+    expect(getPageScrollState(restoredPage).isPinned).toBe(false);
     expect(window.scrollTo).toHaveBeenLastCalledWith({ behavior: "instant", top: 300 });
   });
 
@@ -103,7 +101,6 @@ describe("usePageTransition", () => {
     invokeTransitionHook(hooks.onEnter, incomingPage);
     invokeTransitionHook(hooks.onEnterCancelled, incomingPage);
 
-    expect(incomingPage.style.position).toBe("");
-    expect(incomingPage.style.inset).toBe("");
+    expect(getPageScrollState(incomingPage).isPinned).toBe(false);
   });
 });

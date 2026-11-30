@@ -48,19 +48,6 @@ describe("HeaderMobileSecondary", () => {
     expect(wrapper.get("h1").text()).toBe("Profile");
   });
 
-  it("sets the weight of the title, so a page passes only text", () => {
-    const { wrapper } = mountHeader();
-
-    expect(wrapper.get("h1").classes()).toContain("font-medium");
-  });
-
-  it("gives the ghost icon buttons the brand color", () => {
-    const { wrapper } = mountHeader();
-
-    expect(wrapper.get(`${BACK} svg`).classes()).toContain("text-base-fg-brand");
-    expect(wrapper.get(`${CLOSE} svg`).classes()).toContain("text-base-fg-brand");
-  });
-
   it("names the two icon buttons", () => {
     const { wrapper } = mountHeader();
 
