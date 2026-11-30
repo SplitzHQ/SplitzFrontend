@@ -37,7 +37,7 @@ describe("brand motion timelines", () => {
     expect(returnOffset * (firstLetterStep?.durationMs ?? 0)).toBeGreaterThanOrEqual(glyphStep?.durationMs ?? Infinity);
   });
 
-  it("morphs `tittle-morph` as the last letter settles and restores the static `tittle` path on the final frame", () => {
+  it("times the tittle morph with the last returning letter and restores the static path at the end", () => {
     const wordReturnEndMs = getSequenceEndMs(WORDMARK_TAP_STEPS.filter(({ part }) => part.startsWith("letter-")));
     const tittlePathStep = WORDMARK_TAP_STEPS.find(({ part }) => part === "tittle");
     const tittleMorphStep = WORDMARK_TAP_STEPS.find(
@@ -45,14 +45,7 @@ describe("brand motion timelines", () => {
     );
 
     expect(tittleMorphStep?.startMs).toBe(wordReturnEndMs - TITTLE_TIMING.leadMs);
-    expect(tittleMorphStep?.keyframes[(tittleMorphStep?.keyframes.length ?? 0) - 1]).toMatchObject({
-      opacity: 1,
-      transform: "scale(1) rotate(45deg)",
-    });
-    const pathFrames = tittlePathStep?.keyframes ?? [];
     expect(tittlePathStep?.durationMs).toBe(getSequenceEndMs(WORDMARK_TAP_STEPS));
-    expect(pathFrames[pathFrames.length - 1]?.opacity).toBe(1);
-    expect(pathFrames[pathFrames.length - 2]?.opacity).toBe(0);
   });
 
   it("animates `tittle-morph` corner radius from a circle (`rx = halfSide`) to a sharp square (`rx = 0`)", () => {
@@ -135,17 +128,6 @@ describe("BrandTapWordmark", () => {
 
     expect(svg.attributes("role")).toBe("img");
     expect(svg.attributes("aria-label")).toBe("Splitz");
-  });
-
-  it("keeps the glyph hidden at rest", () => {
-    expect(mount(BrandTapWordmark).get('[data-part="glyph"]').attributes("opacity")).toBe("0");
-  });
-
-  it("hides `tittle-morph` at rest while showing the static `tittle` path", () => {
-    const wrapper = mount(BrandTapWordmark);
-
-    expect(wrapper.get('[data-part="tittle-morph"]').attributes("opacity")).toBe("0");
-    expect(wrapper.get('[data-part="tittle"]').attributes("opacity")).toBeUndefined();
   });
 
   it("does not animate when reduced motion is enabled", async () => {

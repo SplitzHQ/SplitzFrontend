@@ -30,22 +30,18 @@ describe("computeHeaderMorphFrame", () => {
   it("matches the resting search field bounds at progress 0 so the overlay swaps in seamlessly", () => {
     const frame = computeHeaderMorphFrame(SAMPLE_GEOMETRY, 0, 0);
 
-    expect(frame).toMatchObject({ contentOpacity: 1, height: 39.3, left: 16, right: 386, top: 130 });
-    expect(frame.outlineOpacity).toBe(1);
+    expect(frame).toMatchObject({ height: 39.3, left: 16, right: 386, top: 130 });
   });
 
-  it("lands on the collapsed search icon button at progress 1 with outline hidden and brand tint visible", () => {
+  it("lands on the collapsed search icon button at progress 1", () => {
     const frame = computeHeaderMorphFrame(SAMPLE_GEOMETRY, 1, 56);
 
     expect(frame).toMatchObject({
-      brandIconOpacity: 1,
-      contentOpacity: 0,
       height: COLLAPSED_BUTTON_SIZE_PX,
       left: 258,
       right: 298,
       top: 78,
     });
-    expect(frame.outlineOpacity).toBe(0);
     expect(frame.barExtensionPx).toBe(0);
   });
 

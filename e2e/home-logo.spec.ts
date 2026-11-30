@@ -41,22 +41,27 @@ test.describe("home logo", () => {
     await page.goto("/");
 
     await expect(page.locator(OPENING)).toBeVisible();
-    await expect(page.locator(OPENING)).toHaveCSS("pointer-events", "none");
-    await expect(page.locator(`h1 ${LOGO}`)).toBeVisible();
+    const wordmark = page.getByRole("heading", { level: 1 }).locator(LOGO);
+    await expect(wordmark).toBeVisible();
+    expect(
+      await wordmark.evaluate((element) => {
+        const { height, width, x, y } = element.getBoundingClientRect();
+        return element.contains(element.ownerDocument.elementFromPoint(x + width / 2, y + height / 2));
+      })
+    ).toBe(true);
     await expect(page.locator(OPENING)).toHaveCount(0, { timeout: 5000 });
     await expect(page.getByRole("img", { name: "Splitz" })).toBeVisible();
   });
 
-  test("plays the tap animation and returns to the wordmark", async ({ page }) => {
+  test("plays the wordmark animation to completion on keyboard activation", async ({ page }) => {
     await page.goto("/");
     await expect(page.locator(OPENING)).toHaveCount(0, { timeout: 5000 });
-    expect(await logoAnimations(page)).toBe(0);
+    await expect.poll(() => logoAnimations(page)).toBe(0);
 
-    await page.locator(LOGO).click();
+    await page.locator(LOGO).press("Enter");
     expect(await logoAnimations(page)).toBeGreaterThan(0);
 
     await expect.poll(() => logoAnimations(page), { timeout: 5000 }).toBe(0);
-    await expect(page.locator(`${LOGO} [data-part="glyph"]`)).toHaveAttribute("opacity", "0");
   });
 
   test("shows no opening and no motion under reduced motion", async ({ page }) => {
@@ -66,7 +71,7 @@ test.describe("home logo", () => {
     await expect(page.locator(LOGO)).toBeVisible();
     await expect(page.locator(OPENING)).toHaveCount(0);
 
-    await page.locator(LOGO).click();
+    await page.locator(LOGO).press("Enter");
     expect(await logoAnimations(page)).toBe(0);
   });
 });

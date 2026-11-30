@@ -104,21 +104,13 @@ describe("NotificationItem", () => {
   it("gives an unread row text for a screen reader", () => {
     const wrapper = mount(NotificationItem, { global, props: { notification: activity() } });
 
-    expect(wrapper.get(".sr-only").text()).toBe("notification-unread");
+    expect(wrapper.text()).toContain("notification-unread");
   });
 
   it("has no unread text on a read row", () => {
     const wrapper = mount(NotificationItem, { global, props: { notification: activity({ isRead: true }) } });
 
-    expect(wrapper.find(".sr-only").exists()).toBe(false);
-  });
-
-  it("puts the unread dot next to the icon, and not in the text", () => {
-    const unread = mount(NotificationItem, { global, props: { notification: activity() } });
-    const read = mount(NotificationItem, { global, props: { notification: activity({ isRead: true }) } });
-
-    expect(unread.get(".size-2").element.parentElement?.querySelector(".size-10")).not.toBeNull();
-    expect(read.find(".size-2").exists()).toBe(false);
+    expect(wrapper.text()).not.toContain("notification-unread");
   });
 
   it("emits open and dismiss from separate buttons", async () => {

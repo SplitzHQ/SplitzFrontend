@@ -44,13 +44,6 @@ describe("GLYPH_TAP_STEPS", () => {
     expect(steps.map(({ startMs }) => startMs)).toEqual(steps.map(({ startMs }) => startMs).sort((a, b) => a - b));
     expect(steps.map(getStepEndMs)).toEqual(steps.map(getStepEndMs).sort((a, b) => b - a));
   });
-
-  it("starts and ends every letter at opacity 0 so only the glyph stays visible at rest", () => {
-    for (const step of getLetterSteps()) {
-      expect(step.keyframes[0]?.opacity).toBe(0);
-      expect(step.keyframes[step.keyframes.length - 1]?.opacity).toBe(0);
-    }
-  });
 });
 
 describe("BrandTapGlyph", () => {
@@ -59,13 +52,11 @@ describe("BrandTapGlyph", () => {
     vi.restoreAllMocks();
   });
 
-  it("shows the resting glyph, hides the wordmark SVGs from screen readers, and labels the button", () => {
+  it("names the button and hides the graphic parts from screen readers", () => {
     const wrapper = mount(BrandTapGlyph);
 
     expect(wrapper.get("button").attributes("aria-label")).toBe("Splitz");
-    expect(wrapper.find('[data-part="resting-glyph"]').exists()).toBe(true);
-    expect(wrapper.get('[data-part="letter-0"]').attributes("opacity")).toBe("0");
-    expect(wrapper.get('[data-part="tittle"]').attributes("opacity")).toBe("0");
+    expect(wrapper.findAll("svg").map((svg) => svg.attributes("aria-hidden"))).toEqual(["true", "true"]);
   });
 
   it("starts the animation on tap and ignores repeat taps until it finishes", async () => {

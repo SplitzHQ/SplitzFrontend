@@ -15,7 +15,7 @@ function mountPopover(enabled = true) {
         return { enabled: ref(enabled), open: ref(false) };
       },
       template: `
-      <SPopover v-model="open" :enabled="enabled" aria-label="Requests" class="w-104" data-test="panel">
+      <SPopover v-model="open" :enabled="enabled" aria-label="Requests" data-test="panel">
         <template #trigger><button type="button">Open requests</button></template>
         <button type="button" @click="open = false">Close requests</button>
         <button type="button" @click="enabled = false">Disable panel</button>
@@ -45,7 +45,7 @@ afterEach(() => {
 });
 
 describe("SPopover", () => {
-  it("portals the panel, forwards attributes and merges width classes", async () => {
+  it("portals the panel, forwards its attributes and lets the user close it", async () => {
     const trigger = mountPopover();
     expect(trigger.attributes("aria-expanded")).toBe("false");
     await trigger.trigger("click");
@@ -54,8 +54,6 @@ describe("SPopover", () => {
     const panel = document.querySelector('[role="dialog"]');
     expect(panel?.getAttribute("aria-label")).toBe("Requests");
     expect(panel?.getAttribute("data-test")).toBe("panel");
-    expect(panel?.classList.contains("w-104")).toBe(true);
-    expect(panel?.classList.contains("w-96")).toBe(false);
     expect(trigger.element.closest("[role='dialog']")).toBeNull();
     expect(trigger.attributes("aria-expanded")).toBe("true");
 

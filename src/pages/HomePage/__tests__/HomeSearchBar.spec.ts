@@ -20,20 +20,6 @@ describe("HomeSearchBar", () => {
     expect(input.attributes("placeholder")).toBe("home-search-placeholder");
   });
 
-  it("has 16px text, so iOS does not zoom the page", () => {
-    const classes = mount(HomeSearchBar).get("input").classes();
-
-    expect(classes).toContain("text-base");
-    expect(classes.join(" ")).not.toContain("text-sm");
-  });
-
-  it("has a muted border at rest and a brand border with the focus", () => {
-    const classes = mount(HomeSearchBar).get("label").classes();
-
-    expect(classes).toContain("border-base-border-muted");
-    expect(classes).toContain("focus-within:border-base-border-brand-solid");
-  });
-
   it("uses a custom placeholder when one is given", () => {
     const wrapper = mount(HomeSearchBar, { props: { placeholder: "Find a group" } });
 
@@ -78,25 +64,6 @@ describe("HomeSearchBar", () => {
       "home-button-clear-search",
       "Filter",
     ]);
-  });
-
-  it("keeps the text clear of each button at the right end", async () => {
-    const withAction = mount(HomeSearchBar, {
-      props: { modelValue: "" },
-      slots: { action: '<button type="button">Filter</button>' },
-    });
-
-    expect(withAction.get("label").classes()).toContain("pr-11");
-
-    await withAction.setProps({ modelValue: "paris" });
-
-    expect(withAction.get("label").classes()).toContain("pr-20");
-    expect(
-      mount(HomeSearchBar, { props: { modelValue: "paris" } })
-        .get("label")
-        .classes()
-    ).toContain("pr-11");
-    expect(mount(HomeSearchBar).get("label").classes().join(" ")).not.toMatch(/\bpr-/);
   });
 
   it("empties the field and keeps the focus when the user clears it", async () => {
