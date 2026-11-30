@@ -5,10 +5,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { nextTick } from "vue";
 
 import { GroupApi, type GroupBalanceDto, type GroupDto } from "@/backend";
+import HomePage from "@/pages/HomePage/HomePage.vue";
 import { useRouterHistoryStore } from "@/stores/routing-history";
 import { useUserStore } from "@/stores/user";
-
-import HomePage from "../HomePage.vue";
 
 const getGroups = vi.spyOn(GroupApi.prototype, "getGroups");
 
@@ -89,19 +88,26 @@ function mountPage(pinia = createPinia()) {
 }
 
 describe("HomePage rows", () => {
-  it("reloads the total balance when the groups refetch, and not on the first answer", async () => {
+  it("updates the total balance directly from group refetches without re-fetching user info", async () => {
     const pinia = createPinia();
-    const fetchUserInfo = vi.spyOn(useUserStore(pinia), "fetchUserInfo").mockResolvedValue(undefined);
-    mountPage(pinia);
+    const userStore = useUserStore(pinia);
+    userStore.user = { id: "me" } as never;
+    const fetchUserInfo = vi.spyOn(userStore, "fetchUserInfo").mockResolvedValue(undefined);
+    getGroups.mockResolvedValueOnce([{ ...makeGroup("Paris trip"), balances: [myBalance("Paris trip", "20", "EUR")] }]);
+    const wrapper = mountPage(pinia);
     await flushPromises();
 
+    expect(wrapper.get(TOTAL_BALANCE).text()).toContain("+");
     expect(fetchUserInfo).not.toHaveBeenCalled();
 
-    getGroups.mockResolvedValueOnce([makeGroup("Updated trip")]);
+    getGroups.mockResolvedValueOnce([
+      { ...makeGroup("Updated trip"), balances: [myBalance("Updated trip", "-50", "EUR")] },
+    ]);
     await useQueryCache(pinia).invalidateQueries({ key: ["getGroups"] });
     await flushPromises();
 
-    expect(fetchUserInfo).toHaveBeenCalledOnce();
+    expect(wrapper.get(TOTAL_BALANCE).text()).toContain("−");
+    expect(fetchUserInfo).not.toHaveBeenCalled();
   });
 
   it("makes each group row a link to the group", async () => {
@@ -167,14 +173,7 @@ describe("HomePage rows", () => {
 
   it("shows the total in the most used currency with a sign, and opens the details only for two or more totals", async () => {
     const pinia = createPinia();
-    const userStore = useUserStore(pinia);
-    userStore.user = {
-      balances: [
-        { balance: "-900", currency: "JPY" },
-        { balance: "20", currency: "EUR" },
-      ],
-      id: "me",
-    } as never;
+    useUserStore(pinia).user = { id: "me" } as never;
     getGroups.mockResolvedValueOnce([
       { ...makeGroup("Lisbon"), balances: [myBalance("Lisbon", "20", "EUR")] },
       { ...makeGroup("Tokyo", 1), balances: [myBalance("Tokyo", "-900", "JPY")] },
@@ -186,8 +185,9 @@ describe("HomePage rows", () => {
     expect(total.element.tagName).toBe("BUTTON");
     expect(total.text()).toContain("+");
 
-    userStore.user = { balances: [{ balance: "20", currency: "EUR" }], id: "me" } as never;
-    await nextTick();
+    getGroups.mockResolvedValueOnce([{ ...makeGroup("Lisbon"), balances: [myBalance("Lisbon", "20", "EUR")] }]);
+    await useQueryCache(pinia).invalidateQueries({ key: ["getGroups"] });
+    await flushPromises();
     expect(wrapper.get(TOTAL_BALANCE).element.tagName).toBe("DIV");
   });
 

@@ -1,8 +1,7 @@
 import type { SplitzUserReducedDto, TransactionBalanceDto } from "@/backend";
 
 /**
- * Shared Tailwind classes for interactive list rows (links or buttons) wrapping `TransactionItemContent` or `HomePage`
- * group rows.
+ * Shared Tailwind classes for interactive list rows (links or buttons) wrapping `TransactionItemContent`.
  * Negative horizontal margins (`-mx-2 px-2`) extend the hover and pressed background 8px past the aligned content on
  * both sides, so parent containers must leave 8px of horizontal clearance (see `transaction-item.usage.ts`).
  * Pressing scales the row down to 98% (`container` duration with `standard` easing on press-in, `sheet` duration and

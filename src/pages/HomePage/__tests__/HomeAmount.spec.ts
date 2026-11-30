@@ -3,8 +3,7 @@ import { mount } from "@vue/test-utils";
 import { describe, expect, it } from "vitest";
 
 import { MOTION_DURATION_MS, MOTION_EASING } from "@/libs/motion";
-
-import HomeAmount from "../HomeAmount.vue";
+import HomeAmount from "@/pages/HomePage/groups/HomeAmount.vue";
 
 describe("HomeAmount", () => {
   it("formats the absolute value in the target currency using container motion tokens", () => {

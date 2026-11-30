@@ -8,12 +8,12 @@ import SIconButton from "@/components/SButton/SIconButton.vue";
 /**
  * Pill-shaped group search input for the `HomePage` header.
  *
- * Uses a custom pill frame rather than `TextInput`: rests with `border-base-border-muted` so the input stays distinct
- * against the frosted header, transitions to the brand focus ring on `:focus-within`, reveals a clear button while
- * non-empty, and accepts a trailing `#action` icon button slot.
+ * Uses a custom pill frame instead of `TextInput`: rests with `border-base-border-muted` to stay legible against the
+ * frosted header, switches to the brand focus ring on `:focus-within`, reveals a clear button while non-empty, and
+ * accepts a trailing `#action` icon button slot.
  */
 export interface HomeSearchBarProps {
-  /** Placeholder copy shown while empty. Defaults to localized `"home-search-placeholder"`. */
+  /** Placeholder text shown while empty. Defaults to localized `"home-search-placeholder"`. */
   placeholder?: string;
 }
 
@@ -28,14 +28,15 @@ const inputId = useId();
 const inputElement = useTemplateRef("inputElement");
 
 const hasText = computed(() => model.value.length > 0);
+const resolvedPlaceholder = computed(() => placeholder ?? $t("home-search-placeholder"));
 
-/** Reserves right padding so typed text never runs underneath the clear or `#action` icon buttons. */
+/** Reserves right padding so typed text stays clear of the clear and `#action` icon buttons. */
 const trailingPaddingClass = computed(() => {
   if (slots.action && hasText.value) return "pr-20";
   return slots.action || hasText.value ? "pr-11" : undefined;
 });
 
-/** Clears the query and keeps focus inside `<input>` so the user can type a replacement immediately. */
+/** Clears the query and keeps focus inside `<input>` so the user can type a replacement right away. */
 function clearSearch(): void {
   model.value = "";
   inputElement.value?.focus();
@@ -57,7 +58,7 @@ function clearSearch(): void {
       ]"
     >
       <PhMagnifyingGlass class="size-5 shrink-0" aria-hidden="true" />
-      <span class="sr-only">{{ placeholder ?? $t("home-search-placeholder") }}</span>
+      <span class="sr-only">{{ resolvedPlaceholder }}</span>
       <input
         :id="inputId"
         ref="inputElement"
@@ -65,13 +66,13 @@ function clearSearch(): void {
         type="search"
         enterkeyhint="search"
         autocomplete="off"
-        :placeholder="placeholder ?? $t('home-search-placeholder')"
+        :placeholder="resolvedPlaceholder"
         class="min-w-0 flex-1 appearance-none bg-transparent text-base leading-5 font-normal text-base-text-primary placeholder:text-base-text-placeholder focus-visible:outline-hidden [&::-webkit-search-cancel-button]:hidden"
       />
     </label>
     <!--
-      Center trailing buttons vertically across the full pill (`inset-y-0`) rather than pinning to `top`, preventing
-      misalignment if iOS Safari renders `<input type="search">` taller than 20px (`appearance-none` strips native chrome).
+      Center trailing buttons vertically across the full pill (`inset-y-0`) instead of pinning to `top`, preventing
+      misalignment if iOS Safari renders `<input type="search">` taller than 20px.
     -->
     <div class="absolute inset-y-0 right-1 flex items-center gap-1">
       <!-- Wrap `SIconButton` in a `<span>` so enter/leave scale transitions do not conflict with the button's own CSS transition. -->

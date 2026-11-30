@@ -48,7 +48,7 @@ export const LAYOUT_RULES: UsageRule[] = [
     title: "Hover and pressed fill",
   },
   {
-    rule: "Group rows and the Create group row on `HomePage` also apply `TRANSACTION_ROW_CLASS` so interactive rows share uniform hover and press feedback.",
+    rule: "Group rows and the Create group row on `HomePage` use their own local copy (`GROUP_ROW_CLASS` in `HomeGroupList.vue`) with matching hover and press feedback instead of importing `TRANSACTION_ROW_CLASS`.",
     title: "Other rows",
   },
   {

@@ -1,8 +1,8 @@
 /**
  * Geometry interpolation and spring physics for the scroll-linked `HomePage` header collapse.
- * As the page scrolls, the full-width search bar morphs into the collapsed search icon button inside the sticky top bar
- * while the frosted header backdrop retracts in sync. `HomeHeader.vue` measures live DOM coordinates and applies the
- * per-frame transforms computed by `computeHeaderMorphFrame`.
+ * As the page scrolls, the full-width search bar morphs into the collapsed search icon button in the sticky top bar
+ * while the frosted header backdrop retracts in sync. `use-header-collapse.ts` measures live DOM coordinates and
+ * applies the per-frame transforms returned by `computeHeaderMorphFrame`.
  */
 
 /** Width and height (in CSS pixels) of the collapsed search icon button and target pill circle. */
@@ -13,17 +13,17 @@ export const MAGNIFIER_ICON_SIZE_PX = 20;
 export const PILL_SEAM_OVERLAP_PX = 0.5;
 /** Collapse progress (`0..1`) at which placeholder text and the filter icon finish fading out. */
 const CONTENT_FADE_END_PROGRESS = 0.3;
-/** Collapse progress (`0..1`) at which the pill outline/fill begin fading out and the brand icon tint fades in. */
+/** Collapse progress (`0..1`) at which the pill outline fades out and the brand icon tint fades in. */
 const OUTLINE_FADE_START_PROGRESS = 0.6;
 /** Critically damped spring constant (`omega * settleSeconds`) reaching ~95% of a step in `settleSeconds`. */
 const SPRING_SETTLE_FACTOR = 4.74;
-/** Maximum integration time step (in seconds) so long frame gaps (such as backgrounded tabs) remain stable. */
+/** Maximum integration step (in seconds) so long frame gaps, such as backgrounded tabs, stay stable. */
 const MAX_SPRING_STEP_SECONDS = 1 / 120;
 
 /**
  * Live DOM layout coordinates consumed by `computeHeaderMorphFrame`.
- * Measured dynamically from rendered elements because browsers (such as iOS Safari) can size `<input type="search">`
- * differently, which would cause a hardcoded overlay height to jump when taking over from the real field.
+ * Measured from rendered elements because browsers such as iOS Safari can size `<input type="search">` differently,
+ * which would cause a hardcoded overlay height to jump when taking over from the real field.
  *
  * Outer coordinates are relative to the sticky top bar (`fieldTop - scrollTop` gives the live viewport position);
  * inner offsets are relative to the search field's top-left corner.
@@ -133,8 +133,8 @@ export interface SpringState {
 
 /**
  * Advances a critically damped spring (`state`) toward `target` by `elapsedSeconds` without overshooting, smoothing
- * discrete mouse-wheel ticks and fast flicks. `settleSeconds` specifies the 95% response time (`<= 0` snaps
- * immediately). Returns `true` once `state` settles onto `target`.
+ * discrete mouse-wheel ticks and fast flicks. `settleSeconds` sets the 95% response time (`<= 0` snaps immediately).
+ * Returns `true` once `state` settles onto `target`.
  */
 export function stepSpring(state: SpringState, target: number, elapsedSeconds: number, settleSeconds: number): boolean {
   if (settleSeconds <= 0) {

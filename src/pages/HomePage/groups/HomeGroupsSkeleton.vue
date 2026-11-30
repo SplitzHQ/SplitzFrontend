@@ -1,8 +1,8 @@
 <script setup lang="ts">
 /**
- * Loading skeleton matching the header bar and group rows on `HomePage` so initial data arrival causes no layout shift.
+ * Loading skeleton matching the summary row and group rows on `HomePage` so initial data arrival avoids layout shift.
  * Hidden from assistive technology (`aria-hidden="true"`) because the page's `role="status"` live region announces
- * loading state.
+ * the loading state.
  */
 
 /** Varied line-width classes so placeholder rows resemble real group names and balance summaries. */
@@ -12,7 +12,7 @@ const SKELETON_ROW_WIDTHS = [
   { detailWidthClass: "w-1/2", nameWidthClass: "w-3/5" },
   { detailWidthClass: "w-2/5", nameWidthClass: "w-1/3" },
   { detailWidthClass: "w-1/3", nameWidthClass: "w-1/2" },
-];
+] as const;
 </script>
 
 <template>

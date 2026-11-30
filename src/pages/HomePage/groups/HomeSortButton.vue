@@ -5,14 +5,13 @@ import { ref } from "vue";
 
 import SButton from "@/components/SButton/SButton.vue";
 import Sheet from "@/components/Sheet/Sheet.vue";
-
-import { HOME_SORTS, type HomeSort } from "./home-balances";
+import { HOME_SORTS, type HomeSort } from "@/pages/HomePage/balances";
 
 /**
- * Sort trigger acting as the header above the `HomePage` group list.
- * Displays the active sort label and opens a bottom sheet to switch sort modes.
+ * Sort trigger displayed above the `HomePage` group list.
+ * Shows the active sort label and opens a bottom sheet to switch sort modes.
  *
- * The negative margin offsets the button and label padding plus the fixed 1px border, so the label lines up with the avatars.
+ * The negative inline-start margin offsets the button padding and 1px border so the label aligns with the group avatars.
  */
 const sort = defineModel<HomeSort>({ required: true });
 
