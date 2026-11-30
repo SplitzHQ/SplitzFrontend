@@ -12,8 +12,7 @@ import { HOME_SORTS, type HomeSort } from "./home-balances";
  * Sort trigger acting as the header above the `HomePage` group list.
  * Displays the active sort label and opens a bottom sheet to switch sort modes.
  *
- * Negative inline-start margin (`-ms-3.75`) compensates for the button's horizontal padding (`12px`), `1px` border,
- * and `2px` inner label padding so its label text aligns flush with the group avatars below.
+ * The negative margin offsets the button and label padding plus the fixed 1px border, so the label lines up with the avatars.
  */
 const sort = defineModel<HomeSort>({ required: true });
 
@@ -37,7 +36,7 @@ function selectSort(nextSort: HomeSort): void {
 
 <template>
   <SButton
-    class="-ms-[15px] shrink-0"
+    class="-ms-[calc(--spacing(3.5)+1px)] shrink-0"
     variant="ghost"
     size="sm"
     :aria-label="$t('home-sort-button', { sort: $t(SORT_LABEL_IDS[sort]) })"

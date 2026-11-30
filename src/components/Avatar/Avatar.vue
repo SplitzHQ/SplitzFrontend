@@ -54,20 +54,20 @@ const SIZE_CLASSES: Record<AvatarProps["size"], SizeClasses> = {
   },
   lg: {
     frame: "size-16 rounded-2xl",
-    groupFrame: "size-16 rounded-xl [--pair-shift:1.5px]",
+    groupFrame: "size-16 rounded-xl [--pair-shift:--spacing(0.375)]",
     multiple: "size-6.75 rounded-lg icon-3",
     single: "size-16 rounded-2xl icon-7.25",
   },
   sm: {
     frame: "size-12 rounded-xl",
-    groupFrame: "size-12 rounded-05xl [--pair-shift:1px]",
-    multiple: "size-5 rounded-[0.4375rem] icon-2.5",
+    groupFrame: "size-12 rounded-05xl [--pair-shift:--spacing(0.25)]",
+    multiple: "size-5 rounded-[--spacing(1.75)] icon-2.5",
     single: "size-12 rounded-xl icon-5.5",
   },
   xs: {
     frame: "size-10 rounded-05xl",
-    groupFrame: "size-10 rounded-lg [--pair-shift:0.5px]",
-    multiple: "size-4 rounded-[0.3125rem] icon-2.5",
+    groupFrame: "size-10 rounded-lg [--pair-shift:--spacing(0.125)]",
+    multiple: "size-4 rounded-[--spacing(1.25)] icon-2.5",
     single: "size-10 rounded-05xl icon-4.5",
   },
   xxs: {
