@@ -33,19 +33,16 @@ const close = () => {
 </script>
 
 <template>
-  <!-- The custom property gives each ghost icon button in the header, also in the `right` slot, the brand color. -->
-  <header
-    class="sticky top-0 z-sticky flex items-center gap-2.5 bg-base-bg-primary px-4 pt-safe-4 pb-4 [--s-button-ghost-icon:var(--base-fg-brand)]"
-  >
+  <header class="sticky top-0 z-sticky flex items-center gap-2.5 bg-base-bg-primary px-4 pt-safe-4 pb-4">
     <SIconButton v-if="enableBackButton" variant="ghost" size="md" :aria-label="$t('header-back')" @click="goBack">
-      <PhArrowLeft />
+      <PhArrowLeft class="text-base-fg-brand" />
     </SIconButton>
     <!-- This box keeps its width while a page loads its title. `empty:hidden` removes the empty heading for that time. -->
     <div class="min-w-0 grow">
       <h1 class="text-base font-medium wrap-break-word text-base-text-primary empty:hidden"><slot /></h1>
     </div>
     <SIconButton v-if="enableCloseButton" variant="ghost" size="md" :aria-label="$t('header-close')" @click="close">
-      <PhX />
+      <PhX class="text-base-fg-brand" />
     </SIconButton>
     <slot name="right" />
   </header>

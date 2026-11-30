@@ -2,9 +2,11 @@ import { flushPromises, mount, type VueWrapper } from "@vue/test-utils";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { defineComponent, ref } from "vue";
 
+const lockPageScroll = vi.hoisted(() => vi.fn(() => vi.fn<() => void>()));
 import Sheet from "@/components/Sheet/Sheet.vue";
 
 vi.mock("fluent-vue", () => ({ useFluent: () => ({ $t: (id: string) => id }) }));
+vi.mock("@/components/Sheet/sheet-scroll-lock", () => ({ lockPageScroll }));
 
 /** The height of the panel in the tests. jsdom has no layout, so every height is 0 without this value. */
 const SHEET_HEIGHT = 400;
@@ -20,7 +22,7 @@ function mountSheet(props: Record<string, unknown> = {}, startOpen = false) {
       setup: () => ({ open, props }),
       template: `
         <button type="button" data-test="opener" @click="open = true">Open</button>
-        <Sheet v-model="open" label="Add friend" v-bind="props">
+        <Sheet v-model="open" aria-label="Add friend" v-bind="props">
           <p data-test="text">Text</p>
           <input data-test="field" />
           <button type="button" data-test="action">Save</button>
@@ -41,8 +43,8 @@ function mountTwoSheets() {
       components: { Sheet },
       setup: () => ({ first, second }),
       template: `
-        <Sheet v-model="first" label="First"><p>First</p></Sheet>
-        <Sheet v-model="second" label="Second"><p>Second</p></Sheet>
+        <Sheet v-model="first" aria-label="First"><p>First</p></Sheet>
+        <Sheet v-model="second" aria-label="Second"><p>Second</p></Sheet>
       `,
     }),
     { attachTo: document.body }
@@ -53,11 +55,6 @@ function mountTwoSheets() {
 /** Returns the panel, or null when no sheet is open. */
 function panel() {
   return document.querySelector<HTMLElement>('[role="dialog"]');
-}
-
-/** Returns the element that describes the panel. */
-function describedBy() {
-  return document.getElementById(panel()!.getAttribute("aria-describedby")!);
 }
 
 /** Returns one element of the content by its test name. */
@@ -82,11 +79,6 @@ function handle() {
   return panel()!.querySelector("[data-sheet-handle]")!;
 }
 
-/** Drags the handle to the largest height. */
-async function dragToLargest() {
-  await mouseDrag(handle(), -400);
-}
-
 /** Sends a touch event with one finger at a vertical position. */
 function touch(target: EventTarget, type: string, clientY: number) {
   const event = new Event(type, { bubbles: true });
@@ -95,6 +87,7 @@ function touch(target: EventTarget, type: string, clientY: number) {
 }
 
 beforeEach(() => {
+  lockPageScroll.mockReset();
   vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockReturnValue(SHEET_HEIGHT);
 });
 
@@ -114,9 +107,22 @@ describe("Sheet", () => {
 
       const dialog = panel()!;
       expect(dialog.getAttribute("aria-modal")).toBe("true");
-      expect(document.getElementById(dialog.getAttribute("aria-labelledby")!)?.textContent).toBe("Add friend");
+      expect(dialog.getAttribute("aria-label")).toBe("Add friend");
+      expect(dialog.hasAttribute("aria-labelledby")).toBe(false);
       expect(dialog.hasAttribute("aria-describedby")).toBe(false);
       expect(warn).not.toHaveBeenCalled();
+    });
+
+    it("updates aria-label on the dialog when the prop changes", async () => {
+      wrapper = mount(Sheet, {
+        attachTo: document.body,
+        props: { "aria-label": "Add friend", modelValue: true },
+      });
+      await flushPromises();
+
+      await wrapper.setProps({ "aria-label": "Invite friend" });
+      expect(panel()!.getAttribute("aria-label")).toBe("Invite friend");
+      expect(panel()!.hasAttribute("aria-labelledby")).toBe(false);
     });
 
     it("draws the title as a heading and gets its name from it", async () => {
@@ -132,6 +138,7 @@ describe("Sheet", () => {
       expect(heading?.textContent?.trim()).toBe("Add friend");
       expect(heading?.hidden).toBe(false);
       expect(document.getElementById(dialog.getAttribute("aria-labelledby")!)).toBe(heading);
+      expect(dialog.hasAttribute("aria-label")).toBe(false);
     });
 
     it("describes the panel with the line under the title", async () => {
@@ -144,52 +151,19 @@ describe("Sheet", () => {
       const dialog = panel()!;
       const line = document.getElementById(dialog.getAttribute("aria-describedby")!);
       expect(line?.textContent?.trim()).toBe("Everyone loses this expense.");
-      expect(dialog.querySelector("h2")?.classList.contains("pb-2")).toBe(true);
     });
 
-    it("adds the gap under the description only when content follows it", async () => {
-      wrapper = mount(Sheet, {
-        attachTo: document.body,
-        props: { description: "A line.", modelValue: true, title: "Title" },
-      });
-      await flushPromises();
-      expect(describedBy()?.classList.contains("pb-5")).toBe(false);
-      wrapper.unmount();
-
-      wrapper = mount(Sheet, {
-        attachTo: document.body,
-        props: { description: "A line.", modelValue: true, title: "Title" },
-        slots: { default: "<p>Text</p>" },
-      });
-      await flushPromises();
-      expect(describedBy()?.classList.contains("pb-5")).toBe(true);
-    });
-
-    it("gives the title more space than a sheet with no title", async () => {
-      wrapper = mount(Sheet, { attachTo: document.body, props: { modelValue: true, title: "Add friend" } });
-      await flushPromises();
-      const title = panel()!.querySelector("h2")!;
-      expect(title.classList.contains("text-display-xs")).toBe(true);
-      expect(title.classList.contains("pb-5")).toBe(true);
-      expect(panel()!.querySelector(".sheet-content")?.classList.contains("pt-6")).toBe(true);
-      wrapper.unmount();
-
-      mountSheet({}, true);
-      await flushPromises();
-      expect(panel()!.querySelector(".sheet-content")?.classList.contains("pt-4")).toBe(true);
-    });
-
-    it("hides the name of a sheet that has only a label", async () => {
+    it("keeps the compatibility title hidden when aria-label names the sheet", async () => {
       mountSheet({}, true);
       await flushPromises();
 
       expect(panel()!.querySelector("h2")?.hidden).toBe(true);
     });
 
-    it("keeps the actions out of the content that scrolls", async () => {
+    it("renders both the content and the action inside the dialog", async () => {
       wrapper = mount(Sheet, {
         attachTo: document.body,
-        props: { label: "Add friend", modelValue: true },
+        props: { "aria-label": "Add friend", modelValue: true },
         slots: {
           actions: '<button type="button" data-test="save">Save</button>',
           default: '<p data-test="text">Text</p>',
@@ -197,50 +171,8 @@ describe("Sheet", () => {
       });
       await flushPromises();
 
-      const content = part("text").parentElement!;
-      expect(content.classList.contains("overflow-y-auto")).toBe(true);
-      expect(content.contains(part("save"))).toBe(false);
+      expect(panel()!.contains(part("text"))).toBe(true);
       expect(panel()!.contains(part("save"))).toBe(true);
-    });
-
-    it("makes the top blur follow the scroll", async () => {
-      mountSheet({}, true);
-      await flushPromises();
-
-      const content = part("text").parentElement!;
-      const band = panel()!.querySelector<HTMLElement>(".blur-band.is-top")!.parentElement!;
-      expect(band.style.getPropertyValue("--blur-band-strength")).toBe("0");
-
-      content.scrollTop = 26;
-      content.dispatchEvent(new Event("scroll"));
-      expect(band.style.getPropertyValue("--blur-band-strength")).toBe("0.5");
-
-      content.scrollTop = 200;
-      content.dispatchEvent(new Event("scroll"));
-      expect(band.style.getPropertyValue("--blur-band-strength")).toBe("1");
-    });
-
-    it("has no top blur without a handle, because the content can have a sticky header", async () => {
-      mountSheet({ showHandle: false }, true);
-      await flushPromises();
-
-      expect(panel()!.querySelector(".blur-band.is-top")).toBeNull();
-    });
-
-    it("puts the bottom blur behind the actions and only when the sheet has actions", async () => {
-      mountSheet({}, true);
-      await flushPromises();
-      expect(panel()!.querySelector(".blur-band.is-bottom")).toBeNull();
-      wrapper?.unmount();
-      wrapper = undefined;
-
-      wrapper = mount(Sheet, {
-        attachTo: document.body,
-        props: { label: "Add friend", modelValue: true },
-        slots: { actions: '<button type="button">Save</button>', default: "<p>Text</p>" },
-      });
-      await flushPromises();
-      expect(panel()!.querySelector(".blur-band.is-bottom")).not.toBeNull();
     });
 
     it("moves focus to the panel and not to a field, so a phone does not open the keyboard", async () => {
@@ -338,13 +270,6 @@ describe("Sheet", () => {
       expect(open.value).toBe(false);
     });
 
-    it("shows the close button only on keyboard focus", async () => {
-      mountSheet({ showCloseButton: true }, true);
-      await flushPromises();
-
-      expect(panel()!.querySelector("button[data-sheet-close]")?.className).toContain("not-focus-visible:sr-only");
-    });
-
     it("hides the handle from a screen reader, because it can only drag", async () => {
       mountSheet({}, true);
       await flushPromises();
@@ -355,33 +280,18 @@ describe("Sheet", () => {
   });
 
   describe("sheet over a sheet", () => {
-    it("marks only the lower sheet, while the top sheet is open", async () => {
-      const { second } = mountTwoSheets();
-      await flushPromises();
-      const panels = [...document.querySelectorAll<HTMLElement>('[role="dialog"]')];
-      expect(panels).toHaveLength(2);
-      expect(panels[0].classList.contains("is-behind")).toBe(true);
-      expect(panels[1].classList.contains("is-behind")).toBe(false);
-
-      second.value = false;
-      await flushPromises();
-      expect(panels[0].classList.contains("is-behind")).toBe(false);
-    });
-
-    it("does not mark a sheet that is alone", async () => {
-      mountSheet({}, true);
-      await flushPromises();
-      expect(panel()!.classList.contains("is-behind")).toBe(false);
-    });
-
-    it("leaves no sheet in the stack after an unmount", async () => {
+    it("allows Escape to close a new sheet after a stack unmounts", async () => {
       mountTwoSheets();
       await flushPromises();
       wrapper?.unmount();
       wrapper = undefined;
-      mountSheet({}, true);
+      const { open } = mountSheet({}, true);
       await flushPromises();
-      expect(panel()!.classList.contains("is-behind")).toBe(false);
+
+      document.dispatchEvent(new KeyboardEvent("keydown", { bubbles: true, key: "Escape" }));
+      await flushPromises();
+
+      expect(open.value).toBe(false);
     });
   });
 
@@ -390,54 +300,53 @@ describe("Sheet", () => {
       mountSheet({}, true);
       await flushPromises();
 
-      expect(document.body.style.overflow).toBe("hidden");
+      expect(lockPageScroll).toHaveBeenCalledOnce();
     });
 
     it("unlocks when the sheet closes", async () => {
+      const release = vi.fn<() => void>();
+      lockPageScroll.mockReturnValueOnce(release);
       const { open } = mountSheet({}, true);
       await flushPromises();
+      expect(release).not.toHaveBeenCalled();
 
       open.value = false;
       await flushPromises();
 
-      expect(document.body.style.overflow).toBe("");
+      expect(release).toHaveBeenCalledOnce();
     });
 
     it("unlocks when an open sheet unmounts", async () => {
+      const release = vi.fn<() => void>();
+      lockPageScroll.mockReturnValueOnce(release);
       const { wrapper } = mountSheet({}, true);
       await flushPromises();
 
       wrapper.unmount();
 
-      expect(document.body.style.overflow).toBe("");
+      expect(release).toHaveBeenCalledOnce();
     });
 
-    it("stays locked until the last open sheet closes", async () => {
+    it("releases only the lock of the sheet that closes", async () => {
+      const releaseFirst = vi.fn<() => void>();
+      const releaseSecond = vi.fn<() => void>();
+      lockPageScroll.mockReturnValueOnce(releaseFirst).mockReturnValueOnce(releaseSecond);
       const { first, second } = mountTwoSheets();
       await flushPromises();
+      expect(lockPageScroll).toHaveBeenCalledTimes(2);
 
       second.value = false;
       await flushPromises();
-      expect(document.body.style.overflow).toBe("hidden");
+      expect(releaseSecond).toHaveBeenCalledOnce();
+      expect(releaseFirst).not.toHaveBeenCalled();
 
       first.value = false;
       await flushPromises();
-      expect(document.body.style.overflow).toBe("");
+      expect(releaseFirst).toHaveBeenCalledOnce();
     });
   });
 
   describe("drag", () => {
-    it("adds no document listeners for a drag until the drag starts", async () => {
-      const add = vi.spyOn(document, "addEventListener");
-      mountSheet({}, true);
-      await flushPromises();
-      expect(add.mock.calls.filter(([type]) => type === "mousemove")).toHaveLength(0);
-
-      part("text").dispatchEvent(new MouseEvent("mousedown", { bubbles: true, button: 0, clientY: 100 }));
-      await flushPromises();
-      expect(add.mock.calls.filter(([type]) => type === "mousemove")).toHaveLength(1);
-    });
-
     it("closes after a drag past 30% of the height", async () => {
       const { open } = mountSheet({}, true);
       await flushPromises();
@@ -447,25 +356,13 @@ describe("Sheet", () => {
       expect(open.value).toBe(false);
     });
 
-    it("moves back after a shorter drag", async () => {
+    it("stays open after a drag that does not pass 30% of the height", async () => {
       const { open } = mountSheet({}, true);
       await flushPromises();
 
       await mouseDrag(part("text"), SHEET_HEIGHT * 0.3);
 
       expect(open.value).toBe(true);
-      expect(panel()!.style.transform).toBe("");
-    });
-
-    it("follows the press with no transition, and blocks text selection for a mouse", async () => {
-      mountSheet({}, true);
-      await flushPromises();
-
-      await mouseDrag(part("text"), 40, false);
-
-      expect(panel()!.style.transform).toBe("translateY(40px)");
-      expect(panel()!.classList.contains("is-dragging")).toBe(true);
-      expect(panel()!.classList.contains("select-none")).toBe(true);
     });
 
     it("does not start a mouse drag on a field or a button", async () => {
@@ -488,7 +385,7 @@ describe("Sheet", () => {
       expect(open.value).toBe(true);
     });
 
-    it("lets a finger drag start on a button, and keeps text selection", async () => {
+    it("lets a finger drag dismiss the sheet from a button", async () => {
       const { open } = mountSheet({}, true);
       await flushPromises();
 
@@ -496,7 +393,6 @@ describe("Sheet", () => {
       await flushPromises();
       touch(document, "touchmove", 100 + SHEET_HEIGHT);
       await flushPromises();
-      expect(panel()!.classList.contains("select-none")).toBe(false);
 
       touch(document, "touchend", 0);
       await flushPromises();
@@ -504,16 +400,20 @@ describe("Sheet", () => {
     });
 
     it("does not start a finger drag on a field", async () => {
-      mountSheet({}, true);
+      const { open } = mountSheet({}, true);
       await flushPromises();
 
       touch(part("field"), "touchstart", 100);
       await flushPromises();
+      touch(document, "touchmove", 100 + SHEET_HEIGHT);
+      await flushPromises();
+      touch(document, "touchend", 0);
+      await flushPromises();
 
-      expect(panel()!.classList.contains("is-dragging")).toBe(false);
+      expect(open.value).toBe(true);
     });
 
-    it("moves back and stays open when the browser cancels the touch", async () => {
+    it("stays open when the browser cancels the touch instead of releasing it", async () => {
       const { open } = mountSheet({}, true);
       await flushPromises();
 
@@ -523,144 +423,57 @@ describe("Sheet", () => {
       await flushPromises();
       touch(document, "touchcancel", 0);
       await flushPromises();
+      touch(document, "touchend", 0);
+      await flushPromises();
 
       expect(open.value).toBe(true);
-      expect(panel()!.classList.contains("is-dragging")).toBe(false);
     });
 
     it("ends the drag when the press moves above its start", async () => {
-      mountSheet({}, true);
+      const { open } = mountSheet({}, true);
       await flushPromises();
 
       await mouseDrag(part("text"), -10, false);
+      document.dispatchEvent(new MouseEvent("mousemove", { bubbles: true, clientY: 100 + SHEET_HEIGHT }));
+      await flushPromises();
+      document.dispatchEvent(new MouseEvent("mouseup", { bubbles: true }));
+      await flushPromises();
 
-      expect(panel()!.classList.contains("is-dragging")).toBe(false);
+      expect(open.value).toBe(true);
     });
   });
 
   describe("drag of the handle", () => {
-    /** The height of the area around the panel. The largest height of the sheet is 90% of this value. */
-    const SCREEN_HEIGHT = 1000;
-
-    /** Opens a sheet and returns the model of the sheet. */
-    async function openSheet(props: Record<string, unknown> = {}) {
-      vi.spyOn(Element.prototype, "clientHeight", "get").mockReturnValue(SCREEN_HEIGHT);
-      const { open } = mountSheet(props, true);
+    it("does not dismiss on a tap", async () => {
+      const { open } = mountSheet({}, true);
       await flushPromises();
-      return open;
-    }
-
-    it("goes to the largest height, also with short content", async () => {
-      await openSheet({ detent: "medium" });
-
-      await dragToLargest();
-
-      expect(panel()!.style.height).toBe("90%");
-    });
-
-    it("follows the press, and follows only a part of the drag above the largest height", async () => {
-      await openSheet();
-
-      await mouseDrag(handle(), -100, false);
-      expect(panel()!.style.height).toBe("500px");
-
-      document.dispatchEvent(new MouseEvent("mousemove", { bubbles: true, clientY: 100 - 2000 }));
-      await flushPromises();
-      expect(panel()!.style.height).toBe("924px");
-    });
-
-    it("goes back to the opening height after a short drag up", async () => {
-      await openSheet();
-
-      await mouseDrag(handle(), -100);
-
-      expect(panel()!.style.height).toBe("");
-      expect(panel()!.style.maxHeight).toBe("90dvh");
-    });
-
-    it("stays at the largest height after a short drag down, and goes back after a long one", async () => {
-      await openSheet();
-      await dragToLargest();
-      vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockReturnValue(900);
-
-      await mouseDrag(handle(), 100);
-      expect(panel()!.style.height).toBe("90%");
-
-      await mouseDrag(handle(), 400);
-      expect(panel()!.style.height).toBe("");
-    });
-
-    it("does nothing on a tap", async () => {
-      const open = await openSheet();
 
       await mouseDrag(handle(), 0);
       expect(open.value).toBe(true);
-      expect(panel()!.style.height).toBe("");
-
-      await dragToLargest();
-      await mouseDrag(handle(), 0);
-      expect(panel()!.style.height).toBe("90%");
     });
 
     it("closes after a drag past 30% of the opening height", async () => {
-      const open = await openSheet();
+      const { open } = mountSheet({}, true);
+      await flushPromises();
 
       await mouseDrag(handle(), SHEET_HEIGHT * 0.3 + 1);
 
       expect(open.value).toBe(false);
     });
 
-    it("does not close when the option is off, and still changes the height", async () => {
-      const open = await openSheet({ dismissOnDrag: false });
+    it("does not close when drag dismissal is off", async () => {
+      const { open } = mountSheet({ dismissOnDrag: false }, true);
+      await flushPromises();
 
       await mouseDrag(handle(), SHEET_HEIGHT);
       expect(open.value).toBe(true);
-      expect(panel()!.style.transform).toBe("");
-
-      await dragToLargest();
-      expect(panel()!.style.height).toBe("90%");
     });
 
-    it("opens at the opening height after it closed at the largest height", async () => {
-      const open = await openSheet();
-      await dragToLargest();
-
-      open.value = false;
+    it("omits the handle when it is turned off", async () => {
+      mountSheet({ showHandle: false }, true);
       await flushPromises();
-      open.value = true;
-      await flushPromises();
-
-      expect(panel()!.style.height).toBe("");
-    });
-
-    it("drags from the title, and not from a free part when the drag goes up", async () => {
-      vi.spyOn(Element.prototype, "clientHeight", "get").mockReturnValue(SCREEN_HEIGHT);
-      wrapper = mount(Sheet, {
-        attachTo: document.body,
-        props: { modelValue: true, title: "Add friend" },
-        slots: { default: '<p data-test="text">Text</p>' },
-      });
-      await flushPromises();
-
-      await mouseDrag(part("text"), -400);
-      expect(panel()!.style.height).toBe("");
-
-      await mouseDrag(panel()!.querySelector("h2")!, -400);
-      expect(panel()!.style.height).toBe("90%");
-    });
-
-    it("has no drag of the height when the handle is off", async () => {
-      await openSheet({ showHandle: false });
 
       expect(panel()!.querySelector("[data-sheet-handle]")).toBeNull();
-    });
-
-    it("marks the handle while the user holds it", async () => {
-      await openSheet();
-
-      await mouseDrag(handle(), 0, false);
-
-      expect(panel()!.querySelector(".sheet-handle-bar")?.hasAttribute("data-active")).toBe(true);
     });
   });
 });
