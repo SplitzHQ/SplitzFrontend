@@ -8,14 +8,14 @@ import BrandTapWordmark from "./BrandTapWordmark.vue";
 
 /**
  * Scroll-scrubbed brand logo for the `HomePage` header.
- * Renders `BrandTapWordmark` at rest and morphs smoothly into the standalone 18px glyph as the header collapses.
+ * Renders `BrandTapWordmark` at rest and morphs into the standalone 18px glyph as the header collapses.
  * `HomeHeader` drives the transition by calling `scrub(progress)` from `0` (wordmark) to `1` (glyph): the letters
- * fade out with a stagger, the diamond tittle above the `i` translates and scales into the glyph's diamond position,
- * and the dot and diagonal bar scale in. Reversing `progress` scrubs the same paused Web Animations backward.
+ * fade out with a stagger, the diamond tittle above the `i` moves and scales into the glyph's diamond position, and
+ * the dot and diagonal bar scale in. Reversing `progress` scrubs the same paused Web Animations backward.
  * See `brand-wordmark.usage.ts` for usage rules.
  *
- * Pointer events on `BrandTapWordmark` are disabled once `progress > 0` because the tap animation requires the full
- * wordmark at rest.
+ * Pointer events on `BrandTapWordmark` are disabled while `progress > 0` so taps cannot start the resting wordmark
+ * animation mid-collapse.
  */
 
 /** Rendered width and height (in CSS pixels) of the collapsed header glyph. */
@@ -43,10 +43,11 @@ let timelineDurationMs = 0;
 function cancelScrubTimeline(): void {
   scrubAnimations.forEach((animation) => animation.cancel());
   scrubAnimations = [];
+  timelineDurationMs = 0;
 }
 
 /** Measures an element's viewport center coordinates and rendered width. */
-function getElementCenter(element: Element): { width: number; x: number; y: number } {
+function measureElementCenterAndWidth(element: Element): { width: number; x: number; y: number } {
   const rect = element.getBoundingClientRect();
   return { width: rect.width, x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
 }
@@ -69,9 +70,10 @@ function setGlyphPartOrigins(partSvgs: SVGSVGElement[]): void {
  */
 function buildScrubTimeline(): void {
   cancelScrubTimeline();
+  const wordmarkContainer = wordmarkElement.value;
   const glyphContainer = glyphElement.value;
-  const letterElements = [...(wordmarkElement.value?.querySelectorAll<SVGElement>('[data-part^="letter-"]') ?? [])];
-  const tittleElement = wordmarkElement.value?.querySelector<SVGElement>('[data-part="tittle"]');
+  const letterElements = [...(wordmarkContainer?.querySelectorAll<SVGElement>('[data-part^="letter-"]') ?? [])];
+  const tittleElement = wordmarkContainer?.querySelector<SVGElement>('[data-part="tittle"]');
   const diamondSvg = glyphContainer?.querySelector<SVGSVGElement>('[data-glyph="diamond"]');
   const dotAndBarSvgs = [
     ...(glyphContainer?.querySelectorAll<SVGSVGElement>('[data-glyph="dot"], [data-glyph="bar"]') ?? []),
@@ -82,26 +84,27 @@ function buildScrubTimeline(): void {
   setGlyphPartOrigins([diamondSvg, ...dotAndBarSvgs]);
 
   // Each part `<svg>` sits unscaled in screen pixels, so translate/scale maps the glyph diamond onto the `i`'s tittle.
-  const tittleCenter = getElementCenter(tittleElement);
-  const diamondCenter = getElementCenter(diamondShape);
-  const initialDiamondTransform = `translate(${tittleCenter.x - diamondCenter.x}px, ${tittleCenter.y - diamondCenter.y}px) scale(${tittleCenter.width / diamondCenter.width})`;
-  const exitTiming = { duration: motionMs("exit"), easing: MOTION_EASING.exit, fill: "both" as const };
-  const moveTiming = { duration: motionMs("container"), easing: MOTION_EASING.enter, fill: "both" as const };
-  const enterTiming = { duration: motionMs("state"), easing: MOTION_EASING.enter, fill: "both" as const };
-  const lettersExitEndMs = letterElements.length * LETTER_STAGGER_MS;
+  const tittleBounds = measureElementCenterAndWidth(tittleElement);
+  const diamondBounds = measureElementCenterAndWidth(diamondShape);
+  const diamondInitialTransform = `translate(${tittleBounds.x - diamondBounds.x}px, ${tittleBounds.y - diamondBounds.y}px) scale(${tittleBounds.width / diamondBounds.width})`;
+  const letterExitTiming = { duration: motionMs("exit"), easing: MOTION_EASING.exit, fill: "both" as const };
+  const diamondMoveTiming = { duration: motionMs("container"), easing: MOTION_EASING.enter, fill: "both" as const };
+  const partEnterTiming = { duration: motionMs("state"), easing: MOTION_EASING.enter, fill: "both" as const };
+  const diamondMoveDelayMs = (letterElements.length * LETTER_STAGGER_MS) / 2;
+  const partEnterDelayMs = diamondMoveDelayMs + diamondMoveTiming.duration / 2;
 
   scrubAnimations = [
     ...letterElements.map((letterElement, index) =>
-      letterElement.animate({ opacity: [1, 0] }, { ...exitTiming, delay: index * LETTER_STAGGER_MS })
+      letterElement.animate({ opacity: [1, 0] }, { ...letterExitTiming, delay: index * LETTER_STAGGER_MS })
     ),
     diamondSvg.animate(
-      { transform: [initialDiamondTransform, "none"] },
-      { ...moveTiming, delay: lettersExitEndMs / 2 }
+      { transform: [diamondInitialTransform, "none"] },
+      { ...diamondMoveTiming, delay: diamondMoveDelayMs }
     ),
     ...dotAndBarSvgs.map((partSvg) =>
       partSvg.animate(
         { opacity: [0, 1], transform: ["scale(0)", "none"] },
-        { ...enterTiming, delay: lettersExitEndMs / 2 + moveTiming.duration / 2 }
+        { ...partEnterTiming, delay: partEnterDelayMs }
       )
     ),
   ];
@@ -137,7 +140,7 @@ onBeforeUnmount(cancelScrubTimeline);
 
 <template>
   <div :class="['relative flex h-10 items-center', isScrubActive && 'is-scrubbing']">
-    <span ref="wordmarkElement" :class="['word block', isScrubActive && 'pointer-events-none']">
+    <span ref="wordmarkElement" :class="['wordmark block', isScrubActive && 'pointer-events-none']">
       <BrandTapWordmark />
     </span>
     <span
@@ -162,7 +165,7 @@ onBeforeUnmount(cancelScrubTimeline);
 </template>
 
 <style scoped>
-/* Base visibility states overridden frame-by-frame while `scrub()` drives the paused Web Animations. */
+/* Hide the standalone glyph at rest; `scrub()` reveals it and drives its parts via paused Web Animations. */
 .glyph {
   opacity: 0;
 }
@@ -171,7 +174,8 @@ onBeforeUnmount(cancelScrubTimeline);
   opacity: 1;
 }
 
-.is-scrubbing .word :deep([data-part]) {
+/* Hide static wordmark parts (such as `tittle`) while scrubbing; animated `letter-*` tracks override this via `fill: "both"`. */
+.is-scrubbing .wordmark :deep([data-part]) {
   opacity: 0;
 }
 </style>
