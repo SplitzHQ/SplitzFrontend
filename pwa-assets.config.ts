@@ -8,8 +8,8 @@ export const PNG_OPTIONS = { compressionLevel: 9, quality: 100 } as const;
 
 /**
  * Generates the transparent-background icons in `public/` (`pwa-*` PNGs and `favicon.ico`) from `public/favicon.svg`.
- * `pwa-assets-masked.config.ts` generates the OS-masked icons from `public/app-icon-masked.svg`.
- * Run `bun run generate-pwa-assets` after a logo change to run both configs.
+ * The platform configs generate the iOS and Android masked icons from their dedicated SVG sources.
+ * Run `bun run generate-pwa-assets` after a logo change to run all three configs.
  * See `src/components/BrandWordmark/brand.usage.ts` for icon rules.
  */
 export default defineConfig({

@@ -1,6 +1,6 @@
 ---
 name: spz-brand-use
-description: Read the Splitz brand rules before changing the logo, glyph, app icons, brand colors, logo motion, or brand patterns. Use this skill for every change to `src/components/BrandWordmark/`, `public/favicon.svg`, `public/app-icon-masked.svg`, the PNG and ICO icons in `public/`, the `pwa-assets*.config.ts` files, or the brand tokens in `src/assets/`. Also use it when adding the logo or a brand pattern to a screen, splash view, store graphic, or exported image, even when the change looks small.
+description: Read the Splitz brand rules before changing the logo, glyph, app icons, brand colors, logo motion, or brand patterns. Use this skill for every change to `src/components/BrandWordmark/`, the app icon SVG sources in `public/`, the PNG and ICO icons in `public/`, the `pwa-assets*.config.ts` files, or the brand tokens in `src/assets/`. Also use it when adding the logo or a brand pattern to a screen, splash view, store graphic, or exported image, even when the change looks small.
 ---
 
 # Brand use
@@ -22,9 +22,9 @@ description: Read the Splitz brand rules before changing the logo, glyph, app ic
 | Change                        | What to do                                                                                                                                                                                                                   |
 | ----------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Show the logo on a page       | Use `BrandWordmark` with a size from `SIZE_GUIDE`, respecting clear space and minimum size. Never render the brand logo as plain HTML text.                                                                                  |
-| Change the shape of the glyph | Update `brand-glyph.ts`, the matching metrics in `brand-motion.ts`, and `public/favicon.svg` together, then run `bun run generate-pwa-assets` (see `GLYPH_RULES`).                                                           |
+| Change the shape of the glyph | Update `brand-glyph.ts`, the matching metrics in `brand-motion.ts`, and all three app icon SVG sources in `public/`, then run `bun run generate-pwa-assets` (see `GLYPH_RULES`).                                  |
 | Change a brand color          | Update every file listed in the "Change a value" rule of `COLOR_RULES` together, then regenerate the PWA icons.                                                                                                              |
-| Change an app icon            | Edit only `public/favicon.svg` and `public/app-icon-masked.svg` together, then run `bun run generate-pwa-assets`. Keep the depth rules in `ICON_RULES` and keep the glyph inside the maskable safe zone, and remind the user to re-add the home-screen shortcut on iOS because iOS caches existing icons. |
+| Change an app icon            | Edit all three app icon SVG sources in `public/`, then run `bun run generate-pwa-assets`. Keep the depth rules in `ICON_RULES` and keep the glyph inside the maskable safe zone. Remind the user to re-add the home-screen shortcut on iOS because iOS caches existing icons.                  |
 | Show a brand pattern          | Read `PATTERN_USE_GUIDE` and `PATTERN_RULES`, start from the matching preset in the devtools Patterns tool, and ask the user if no existing use case fits.                                                                   |
 | Change the logo motion        | Update `brand-motion.ts`. Because the cold-start opening and both tap animations share the same glyph assembly sequence, keep them synchronized and follow `MOTION_RULES`.                                                   |
 

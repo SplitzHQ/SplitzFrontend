@@ -1,0 +1,37 @@
+<svg width="600" height="600" viewBox="0 0 600 600" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <!-- Android applies the final adaptive-icon mask. Keep this source square and free of mask-specific decoration. -->
+  <defs>
+    <linearGradient id="plate" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#566E63"/>
+      <stop offset="1" stop-color="#455950"/>
+    </linearGradient>
+    <linearGradient id="glyph-fill" gradientUnits="userSpaceOnUse" x1="0" y1="150" x2="0" y2="450">
+      <stop offset="0" stop-color="#FFFFFF"/>
+      <stop offset="1" stop-color="#F2F5F3" stop-opacity="0.82"/>
+    </linearGradient>
+    <linearGradient id="glyph-rim" gradientUnits="userSpaceOnUse" x1="0" y1="150" x2="0" y2="450">
+      <stop offset="0" stop-color="#FFFFFF" stop-opacity="0.6"/>
+      <stop offset="0.55" stop-color="#FFFFFF" stop-opacity="0"/>
+    </linearGradient>
+    <filter id="shadow" x="-30%" y="-30%" width="160%" height="170%">
+      <feGaussianBlur in="SourceAlpha" stdDeviation="11.6"/>
+      <feOffset dy="8.8" result="blur"/>
+      <feFlood flood-color="#16201B" flood-opacity="0.11"/>
+      <feComposite in2="blur" operator="in"/>
+    </filter>
+    <g id="glyph">
+      <circle cx="200" cy="200" r="50"/>
+      <path d="M400 150L450 200L200 450L150 400Z"/>
+      <path d="M393.1 336.2L450 393.1L393.1 450L336.2 393.1Z"/>
+    </g>
+    <clipPath id="glyph-clip">
+      <use href="#glyph"/>
+    </clipPath>
+  </defs>
+  <rect width="600" height="600" fill="url(#plate)"/>
+  <use href="#glyph" fill="#000000" filter="url(#shadow)"/>
+  <use href="#glyph" fill="url(#glyph-fill)"/>
+  <g clip-path="url(#glyph-clip)">
+    <use href="#glyph" stroke="url(#glyph-rim)" stroke-width="12"/>
+  </g>
+</svg>

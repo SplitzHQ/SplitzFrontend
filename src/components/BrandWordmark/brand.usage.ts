@@ -120,7 +120,7 @@ export const COLOR_RULES: BrandRule[] = [
     title: "Logo color",
   },
   {
-    rule: 'Whenever a brand color changes, update all of these together: the token in `src/assets/`, `brand-glyph.ts`, `OPENING_STATUS_BAR_TOKEN` in `BrandOpeningOverlay.vue`, `public/favicon.svg`, `public/app-icon-masked.svg`, and `<link rel="mask-icon">` in `index.html`. Both SVG sources also store the plate gradient stops (recompute them from the new color via `plateStops` in prototype `2026-11-05-icon-depth`), then run `bun run generate-pwa-assets`.',
+    rule: 'Whenever a brand color changes, update all of these together: the token in `src/assets/`, `brand-glyph.ts`, `OPENING_STATUS_BAR_TOKEN` in `BrandOpeningOverlay.vue`, the three app icon SVG sources in `public/`, and `<link rel="mask-icon">` in `index.html`. The SVG sources also store the plate gradient stops (recompute them from the new color via `plateStops` in prototype `2026-11-05-icon-depth`), then run `bun run generate-pwa-assets`.',
     title: "Change a value",
   },
 ];
@@ -206,7 +206,7 @@ export const GLYPH_RULES: BrandRule[] = [
     title: "Motion numbers",
   },
   {
-    rule: "`public/favicon.svg` and `public/app-icon-masked.svg` mirror the exact `BRAND_GLYPH` paths; update both and rerun `bun run generate-pwa-assets` whenever `brand-glyph.ts` changes.",
+    rule: "The three app icon SVG sources in `public/` mirror the exact `BRAND_GLYPH` paths; update all three and rerun `bun run generate-pwa-assets` whenever `brand-glyph.ts` changes.",
     title: "Icons",
   },
 ];
@@ -222,8 +222,8 @@ export interface IconFile {
 }
 
 /**
- * Static icon files in `public/`. `bun run generate-pwa-assets` generates the PNG and ICO files from the two SVG
- * sources: transparent icons from `public/favicon.svg` and OS-masked icons from `public/app-icon-masked.svg`.
+ * Static icon files in `public/`. `bun run generate-pwa-assets` generates the PNG and ICO files from three SVG
+ * sources: transparent icons, the iOS touch icon, and the Android maskable icon.
  */
 export const ICON_FILES: IconFile[] = [
   {
@@ -236,7 +236,13 @@ export const ICON_FILES: IconFile[] = [
     masked: true,
     path: "public/app-icon-masked.svg",
     px: 600,
-    use: "Master vector source for OS-masked icons. Not rendered on any page.",
+    use: "Master vector source for the iOS touch icon. Not rendered on any page.",
+  },
+  {
+    masked: true,
+    path: "public/app-icon-android.svg",
+    px: 600,
+    use: "Master vector source for the Android maskable icon. Not rendered on any page.",
   },
   { masked: false, path: "public/favicon.ico", px: 48, use: "Fallback favicon for legacy browsers." },
   { masked: false, path: "public/pwa-64x64.png", px: 64, use: "Small installed-PWA icon." },
@@ -262,11 +268,11 @@ export const MASKABLE_SAFE_ZONE = 0.8;
 /** Generation and layout rules for app icons. */
 export const ICON_RULES: BrandRule[] = [
   {
-    rule: "Never hand-edit PNG or ICO files. Edit `public/favicon.svg` and `public/app-icon-masked.svg` together, then run `bun run generate-pwa-assets` (configured in `pwa-assets.config.ts` and `pwa-assets-masked.config.ts`).",
+    rule: "Never hand-edit PNG or ICO files. Edit all three app icon SVG sources together, then run `bun run generate-pwa-assets` (configured in the three `pwa-assets*.config.ts` files).",
     title: "Generate the files",
   },
   {
-    rule: "Apple touch and Android maskable icons are full-bleed opaque squares with no outer margin. Their source `public/app-icon-masked.svg` has no corner radius of its own; its rim and sheen follow the iOS mask radius (~134 on the 600 grid), and Android masks clip away most of the rim.",
+    rule: "Apple touch and Android maskable icons are full-bleed opaque squares with no outer margin. The iOS source has a rim and sheen that follow the iOS mask radius (~134 on the 600 grid). The Android source omits mask-specific plate decoration because launchers apply different masks.",
     title: "Masked icons",
   },
   {
