@@ -12,17 +12,20 @@ import { useStatusBarColor } from "@/libs/status-bar-color";
 import { useNotificationStore } from "@/stores/notification";
 import { useUserStore } from "@/stores/user";
 
-/** Keeps the toasts out of the safe area. The numbers are the default offsets of vue-sonner. */
+/** Keeps toasts clear of the safe areas on all edges, starting from vue-sonner's default 24px offset. */
 const toastOffset = {
+  bottom: "calc(24px + var(--safe-area-bottom))",
   left: "calc(24px + var(--safe-area-left))",
   right: "calc(24px + var(--safe-area-right))",
   top: "calc(24px + var(--safe-area-top))",
 };
+
 /**
- * At phone width, vue-sonner adds `env(safe-area-inset-top)` to the top offset. The subtraction stops a second count on
- * a real phone, and `--safe-area-top` still works when a tool sets another value.
+ * On phone viewports, vue-sonner adds `env(safe-area-inset-top)` and `env(safe-area-inset-bottom)` internally.
+ * Subtracting them here avoids double-counting on real phones while still respecting `--safe-area-*` overrides.
  */
 const toastMobileOffset = {
+  bottom: "calc(16px + var(--safe-area-bottom) - env(safe-area-inset-bottom, 0px))",
   left: "calc(16px + var(--safe-area-left))",
   right: "calc(16px + var(--safe-area-right))",
   top: "calc(16px + var(--safe-area-top) - env(safe-area-inset-top, 0px))",

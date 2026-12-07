@@ -21,6 +21,14 @@ export const BEHAVIOR_NOTES: UsageRule[] = [
     title: "New version",
   },
   {
+    rule: "The toast appears at the bottom center on every page so it does not cover the page title. It can sit over a bottom bar or the round add button until the user taps Update or closes it.",
+    title: "Position",
+  },
+  {
+    rule: "Closing the prompt with the X button or a swipe hides it for the rest of the session. The new version stays waiting, and the prompt appears again on the next app start. Tapping Update loads the new version right away.",
+    title: "After close",
+  },
+  {
     rule: "The app shows no message. A person who did not ask for offline use may not know what it means.",
     title: "Ready for offline use",
   },

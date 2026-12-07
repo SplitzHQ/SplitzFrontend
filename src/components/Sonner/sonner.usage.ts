@@ -42,12 +42,20 @@ export const HOST_RULES: UsageRule[] = [
     title: "One host",
   },
   {
-    rule: "Keep the offsets of `src/App.vue`. They keep the toast out of the safe area of a phone.",
+    rule: "Keep the offsets in `src/App.vue` so toasts stay clear of the top and bottom safe areas on phones.",
     title: "Safe area",
+  },
+  {
+    rule: "Normal toasts appear at the top center, so callers should not pass `position`. Only ReloadPrompt uses `bottom-center`. See the open questions for whether other toasts should move.",
+    title: "Position",
+  },
+  {
+    rule: "On phones, a toast fills the row between the horizontal offsets. On desktop, a toast shrinks to fit its content and wraps long text at the toaster width. Do not set a fixed width.",
+    title: "Width",
   },
   { rule: "Pass a `$t` message. Do not pass English text.", title: "Translated text" },
   {
-    rule: "A normal toast has no close button. It closes by itself, and the user can swipe it up, left or right. A toast with `duration: Infinity` must have an action and `closeButton: true`.",
+    rule: "A normal toast has no close button. It closes by itself, and the user can swipe it up, down, left, or right. A toast with `duration: Infinity` must have an action and `closeButton: true`.",
     title: "Close",
   },
 ];
@@ -159,7 +167,7 @@ export const ACCESSIBILITY_NOTES: AccessibilityNote[] = [
  * Remove a question when the user decides it, and write the decision into the rules above.
  */
 export const OPEN_QUESTIONS = [
-  "Where does a toast appear on a phone? Now it appears at the top and covers the page header and the back button for 4 seconds. The research in the prototype `devtools/prototypes/2026-11-04-toast-look` shows that a toast with Undo is usually at the bottom.",
+  "Where does a toast appear on a phone? Right now normal toasts appear at the top and cover the page header and back button for 4 seconds. The new-version prompt is already at the bottom. The research in `devtools/prototypes/2026-11-04-toast-look` shows that a toast with Undo is usually at the bottom.",
   "Which end does a failure message have? The text uses `Try again.`, `Please try again.` or no end. `Couldn't copy link.` has a period, and `Couldn't copy to clipboard` has none. `Image must be under 10 MB` has none, and `Image must be under { $maxMb } MB.` has a period.",
   "Which text does a validation error use? `Passwords do not match` has no contraction, and the locale README asks for contractions.",
   "Does the app need the warning tone? No call uses it.",

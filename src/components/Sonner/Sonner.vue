@@ -14,8 +14,11 @@ const props = defineProps<ToasterProps>();
 
 const { $t } = useFluent();
 
-/** A toast at the top swipes only up by default. A phone user also expects to swipe it to the side. */
-const SWIPE_DIRECTIONS: ToasterProps["swipeDirections"] = ["top", "left", "right"];
+/**
+ * Allow swiping toward both vertical edges and sideways. vue-sonner takes one direction list for every toast position,
+ * so including `bottom` lets bottom-center toasts like ReloadPrompt dismiss with a downward swipe.
+ */
+const SWIPE_DIRECTIONS: ToasterProps["swipeDirections"] = ["top", "bottom", "left", "right"];
 
 /** Returns the theme of the page. The `dark` class on the root element sets the dark tokens in color.css. */
 function readPageTheme(): "light" | "dark" {
@@ -83,6 +86,23 @@ html [data-sonner-toast][data-styled="true"] {
 
 html [data-sonner-toast][data-styled="true"] [data-title] {
   text-wrap: pretty;
+}
+
+/*
+ * On desktop viewports (above vue-sonner's 600px mobile breakpoint), shrink each toast to its content width and wrap
+ * long messages at the toaster width. Centering uses `margin-inline: auto` because vue-sonner animates `transform`.
+ */
+@media (width > 600px) {
+  html [data-sonner-toast][data-styled="true"] {
+    width: fit-content;
+    max-width: var(--width);
+  }
+
+  html [data-sonner-toast][data-x-position="center"] {
+    right: 0;
+    left: 0;
+    margin-inline: auto;
+  }
 }
 
 /* The surface has the opposite theme of the page, so the icons use core colors and not the theme colors. */
