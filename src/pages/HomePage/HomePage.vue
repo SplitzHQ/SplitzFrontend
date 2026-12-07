@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { PhPlus } from "@phosphor-icons/vue";
 import { useFluent } from "fluent-vue";
-import { computed, useTemplateRef } from "vue";
+import { useTemplateRef } from "vue";
 import { useRouter } from "vue-router";
 
 import Layout from "@/components/Layout/Layout.vue";
@@ -18,7 +18,6 @@ import HomeSortButton from "@/pages/HomePage/groups/HomeSortButton.vue";
 import HomeTotalBalance from "@/pages/HomePage/groups/HomeTotalBalance.vue";
 import HomeHeader from "@/pages/HomePage/header/HomeHeader.vue";
 import { useRouterHistoryStore } from "@/stores/routing-history";
-import { useUserStore } from "@/stores/user";
 
 import { useHomeGroups } from "./use-home-groups";
 
