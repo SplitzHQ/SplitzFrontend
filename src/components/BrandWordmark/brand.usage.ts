@@ -234,13 +234,13 @@ export const ICON_FILES: IconFile[] = [
   },
   {
     masked: true,
-    path: "public/app-icon-masked.svg",
+    path: "public/app-icon-apple.svg",
     px: 600,
     use: "Master vector source for the iOS touch icon. Not rendered on any page.",
   },
   {
     masked: true,
-    path: "public/app-icon-android.svg",
+    path: "public/app-icon-masked.svg",
     px: 600,
     use: "Master vector source for the Android maskable icon. Not rendered on any page.",
   },
