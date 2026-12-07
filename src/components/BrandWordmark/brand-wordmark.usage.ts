@@ -38,7 +38,7 @@ export const COMPONENT_RULES = {
   BrandHomeLogo:
     "`HomePage` header only. Exposes `scrub(progress)` (`0..1`) so the collapsing header can scrub smoothly between the resting wordmark and the 18px standalone glyph.",
   BrandOpeningOverlay:
-    "`HomePage` only. Plays the full-screen brand opening overlay once per cold app start. Mount it on a single page because the first mount consumes the session's only play.",
+    "`App.vue` only. Plays the full-screen brand opening overlay once per cold app start, over whichever page loads first (`HomePage`, the sign-in page, or a deep link). Do not mount it inside an individual page, or cold starts on other routes will skip the opening.",
   BrandTapGlyph:
     "`AuthShell` only. Rests as the standalone glyph; tapping reassembles the glyph, briefly reveals the `" +
     'Splitz" wordmark beside it, and returns to the glyph alone.',

@@ -19,4 +19,6 @@ app.use(PiniaColada, {});
 app.use(router);
 app.use(createAppFluent());
 
-app.mount("#app");
+// Avoid an initial page transition while the router resolves its first navigation.
+// https://router.vuejs.org/guide/advanced/transitions.html#initial-navigation-and-transitions
+void router.isReady().finally(() => app.mount("#app"));

@@ -60,7 +60,7 @@ const FORM_RULES: Record<LogoForm, Omit<LogoFormGuide, "form">> = {
   },
   icon: {
     name: "App icon",
-    use: "Light foreground glyph centered on the brand plate. Reserved for OS and browser chrome: favicons, home-screen icons, PWA install prompts, and the cold-start opening overlay.",
+    use: "Light foreground glyph centered on the brand plate. Reserved for OS and browser chrome: favicons, home-screen icons, PWA install prompts, and the cold-start opening overlay. The static icon files add the depth specified in `ICON_RULES`; the opening overlay stays flat.",
   },
   wordmark: {
     name: "Wordmark",
@@ -112,7 +112,7 @@ export const COLOR_RULES: BrandRule[] = [
     title: "Plate color",
   },
   {
-    rule: `\`${LIGHT_COLOR}\` (\`--core-color-brand-50\`), used for the glyph atop the brand plate and exported as \`LIGHT_COLOR\` in \`brand-glyph.ts\`.`,
+    rule: `\`${LIGHT_COLOR}\` (\`--core-color-brand-50\`), used for the glyph atop the brand plate and exported as \`LIGHT_COLOR\` in \`brand-glyph.ts\`. In the static icon files, the glyph gradient runs from white at the top to this color at the bottom.`,
     title: "Light color",
   },
   {
@@ -120,7 +120,7 @@ export const COLOR_RULES: BrandRule[] = [
     title: "Logo color",
   },
   {
-    rule: 'Whenever a brand color changes, update all of these together: the token in `src/assets/`, `brand-glyph.ts`, `OPENING_STATUS_BAR_TOKEN` in `BrandOpeningOverlay.vue`, `pwa-assets.config.ts`, `public/favicon.svg`, and `<link rel="mask-icon">` in `index.html`, then run `bun run generate-pwa-assets`.',
+    rule: 'Whenever a brand color changes, update all of these together: the token in `src/assets/`, `brand-glyph.ts`, `OPENING_STATUS_BAR_TOKEN` in `BrandOpeningOverlay.vue`, the three app icon SVG sources in `public/`, and `<link rel="mask-icon">` in `index.html`. The SVG sources also store the plate gradient stops (recompute them from the new color via `plateStops` in prototype `2026-11-05-icon-depth`), then run `bun run generate-pwa-assets`.',
     title: "Change a value",
   },
 ];
@@ -163,7 +163,7 @@ const MISUSE_RULES: Record<Misuse, Omit<MisuseGuide, "misuse">> = {
     title: "Do not clip the diamond",
   },
   effect: {
-    rule: "Never apply drop shadows, strokes, gradients, blurs, or pattern fills to the logo.",
+    rule: "Never apply drop shadows, strokes, gradients, blurs, or pattern fills to the logo. The sole exception is the app icon depth specified in `ICON_RULES`; do not add further effects to it.",
     title: "Do not add effects",
   },
   lockup: {
@@ -206,7 +206,7 @@ export const GLYPH_RULES: BrandRule[] = [
     title: "Motion numbers",
   },
   {
-    rule: "`public/favicon.svg` mirrors the exact `BRAND_GLYPH` paths; update it and rerun `bun run generate-pwa-assets` whenever `brand-glyph.ts` changes.",
+    rule: "The three app icon SVG sources in `public/` mirror the exact `BRAND_GLYPH` paths; update all three and rerun `bun run generate-pwa-assets` whenever `brand-glyph.ts` changes.",
     title: "Icons",
   },
 ];
@@ -221,13 +221,28 @@ export interface IconFile {
   use: string;
 }
 
-/** Static icon files in `public/`. All raster files are generated from `public/favicon.svg` via `bun run generate-pwa-assets`. */
+/**
+ * Static icon files in `public/`. `bun run generate-pwa-assets` generates the PNG and ICO files from three SVG
+ * sources: transparent icons, the iOS touch icon, and the Android maskable icon.
+ */
 export const ICON_FILES: IconFile[] = [
   {
     masked: false,
     path: "public/favicon.svg",
     px: 600,
-    use: "Master vector source for generated icons, and favicon for modern browsers.",
+    use: "Master vector source for transparent icons, and favicon for modern browsers.",
+  },
+  {
+    masked: true,
+    path: "public/app-icon-apple.svg",
+    px: 600,
+    use: "Master vector source for the iOS touch icon. Not rendered on any page.",
+  },
+  {
+    masked: true,
+    path: "public/app-icon-masked.svg",
+    px: 600,
+    use: "Master vector source for the Android maskable icon. Not rendered on any page.",
   },
   { masked: false, path: "public/favicon.ico", px: 48, use: "Fallback favicon for legacy browsers." },
   { masked: false, path: "public/pwa-64x64.png", px: 64, use: "Small installed-PWA icon." },
@@ -253,12 +268,16 @@ export const MASKABLE_SAFE_ZONE = 0.8;
 /** Generation and layout rules for app icons. */
 export const ICON_RULES: BrandRule[] = [
   {
-    rule: "Never hand-edit PNG or ICO files. Edit `public/favicon.svg` and run `bun run generate-pwa-assets` (configured in `pwa-assets.config.ts`).",
+    rule: "Never hand-edit PNG or ICO files. Edit all three app icon SVG sources together, then run `bun run generate-pwa-assets` (configured in the three `pwa-assets*.config.ts` files).",
     title: "Generate the files",
   },
   {
-    rule: "Apple touch and Android maskable icons are full-bleed opaque squares filled with `BRAND_COLOR` so the OS mask introduces a single clean corner radius.",
+    rule: "Apple touch and Android maskable icons are full-bleed opaque squares with no outer margin. The iOS source has a rim and sheen that follow the iOS mask radius (~134 on the 600 grid). The Android source omits mask-specific plate decoration because launchers apply different masks.",
     title: "Masked icons",
+  },
+  {
+    rule: "Static icon files render look E from prototype `2026-11-05-icon-depth` (gradient 0.5, shadow 0.2, highlight 0.6): a lighter-to-darker plate gradient with a light rim and soft top sheen, plus a white-to-light-color glyph with a thin top highlight and soft drop shadow. Because Home Screen web apps provide iOS a single PNG, all effects use plain SVG so the icon generator can rasterize them.",
+    title: "Depth",
   },
   {
     rule: "The outermost point of the glyph sits at 71% of the icon radius, safely inside the 80% maskable safe zone without extra padding. Keep any revised glyph geometry inside 80%.",

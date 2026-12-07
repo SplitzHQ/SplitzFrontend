@@ -375,5 +375,4 @@ export const ACCESSIBILITY_NOTES = [
  */
 export const OPEN_QUESTIONS = [
   "Can secondary replace outline on some tinted surfaces? The translucent fill of secondary has a contrast of 1.19 or more on core-alpha-brand-10, base-bg-brand and base-bg-secondary in both themes. The user will decide later. Keep the surface rule and the current buttons until then.",
-  "Does a floating button count as the one primary of a screen? GroupDetailPage shows a floating button and a primary Settle up. HomePage shows a floating button and a primary in the empty state, and both start the same action. The user will decide later. Do not change these buttons until then.",
 ];
