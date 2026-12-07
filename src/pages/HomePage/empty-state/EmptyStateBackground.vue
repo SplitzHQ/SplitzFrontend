@@ -4,17 +4,7 @@ import type { Component } from "vue";
 
 import BackgroundCircle from "./BackgroundCircle.svg";
 
-/**
- * The art of the home page for a person with no groups: the rings and six category icons. The user picked this look in
- * the prototype `2026-11-05-home-empty-state` (option B of the art, "圆环淡出").
- *
- * The art shows through a window that has the full width of the screen. The top and the bottom of the window fade out,
- * and the window cuts the sides of the rings, so the page never scrolls sideways. The window gets lower on a short
- * screen, and the picture scales with it, so the icons and the rings stay one image.
- *
- * The caller must put the component in a column with a side margin of `mx-4`, because the window goes out of that
- * margin to reach the edges of the screen.
- */
+/** Decorative concentric-ring artwork with floating expense-category icon badges for `HomeEmptyState`. */
 
 interface CategoryBadgeSize {
   box: string;
@@ -48,10 +38,7 @@ const CATEGORY_BADGES: readonly CategoryBadge[] = [
 </script>
 
 <template>
-  <div
-    class="art-window -mx-4 flex shrink-0 items-center justify-center self-stretch overflow-hidden"
-    aria-hidden="true"
-  >
+  <div class="art-window flex shrink-0 items-center justify-center self-stretch overflow-hidden" aria-hidden="true">
     <div
       class="art relative aspect-square shrink-0 bg-cover bg-center bg-no-repeat"
       :style="{ backgroundImage: backgroundImageUrl }"
