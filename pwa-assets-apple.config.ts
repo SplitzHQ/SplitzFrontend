@@ -3,12 +3,12 @@ import { defineConfig, minimal2023Preset } from "@vite-pwa/assets-generator/conf
 import { PNG_OPTIONS } from "./pwa-assets.config";
 
 /**
- * Generates the iOS home-screen icon from `public/app-icon-masked.svg`.
+ * Generates the iOS home-screen icon from `public/app-icon-apple.svg`.
  *
  * The source contains decoration shaped for the iOS rounded-square mask, so this pass must not produce Android icons.
  */
 export default defineConfig({
-  images: ["public/app-icon-masked.svg"],
+  images: ["public/app-icon-apple.svg"],
   preset: {
     apple: { ...minimal2023Preset.apple, padding: 0 },
     maskable: { sizes: [] },
