@@ -27,10 +27,6 @@ useStatusBarTopColor("--base-bg-secondary_alt");
 const { $t } = useFluent();
 const router = useRouter();
 const routerHistoryStore = useRouterHistoryStore();
-const userStore = useUserStore();
-
-/** The empty state offers Record new expense only with a friend, because the next page lists only groups and friends. */
-const hasFriends = computed(() => (userStore.user?.friends?.length ?? 0) > 0);
 
 const {
   currencyTotals,
@@ -142,7 +138,6 @@ function navigateToCreateGroup(): void {
 
             <HomeEmptyState
               v-else-if="showEmptyState"
-              :has-friends="hasFriends"
               @add-expense="navigateToAddExpense"
               @create-group="navigateToCreateGroup"
             />

@@ -1,24 +1,16 @@
 <script setup lang="ts">
 import { PhPlus, PhUsers } from "@phosphor-icons/vue";
 import { useFluent } from "fluent-vue";
+import { computed } from "vue";
 
 import SButton from "@/components/SButton/SButton.vue";
+import { useUserStore } from "@/stores/user";
 
 import EmptyStateBackground from "./EmptyStateBackground.vue";
 
-/**
- * The home page of a person with no groups. The user picked this layout in the prototype `2026-11-05-home-empty-state`.
- *
- * Create group is the main action. Record new expense shows only when the person has friends, because the next page
- * lists only groups and friends: without both, that page has nobody to pick.
- *
- * The root grows to fill the content area of the page. Two spacers put 2 parts of the free space above the group and 3
- * parts under it, so the group sits a little above the middle. On a short screen the spacers shrink to nothing.
- */
-const { hasFriends } = defineProps<{
-  /** True when the person has at least one friend. */
-  hasFriends: boolean;
-}>();
+const userStore = useUserStore();
+
+const hasFriends = computed(() => (userStore.user?.friends?.length ?? 0) > 0);
 
 const { $t } = useFluent();
 
