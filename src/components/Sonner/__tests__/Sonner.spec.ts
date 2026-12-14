@@ -40,7 +40,7 @@ describe("Sonner", () => {
     expect(mountHost({ theme: "dark" }).toaster().theme).toBe("dark");
   });
 
-  it("lets a toast swipe toward both edges and to the side, and lets the caller change this", () => {
+  it("lets a toast swipe toward both vertical edges and sideways, and lets the caller override it", () => {
     expect(mountHost().toaster().swipeDirections).toEqual(["top", "bottom", "left", "right"]);
     expect(mountHost({ swipeDirections: ["top"] }).toaster().swipeDirections).toEqual(["top"]);
   });

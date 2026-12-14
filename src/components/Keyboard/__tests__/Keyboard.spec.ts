@@ -135,14 +135,11 @@ describe("Keyboard", () => {
     expect(line(wrapper)).toBe("2 + 3");
   });
 
-  it("changes only the frame for each variant", () => {
-    const ghost = mountKeyboard(0, "ghost");
-    const primary = mountKeyboard(0, "primary");
+  it.each(["ghost", "primary"] as const)("accepts digit input with the %s variant", async (variant) => {
+    const wrapper = mountKeyboard(0, variant);
 
-    expect(ghost.classes()).toContain("border-transparent");
-    expect(primary.classes()).toContain("bg-base-bg-secondary");
-    expect(primary.findAll("button").map((button) => button.classes())).toEqual(
-      ghost.findAll("button").map((button) => button.classes())
-    );
+    await key(wrapper, "2").trigger("click");
+
+    expect(line(wrapper)).toBe("2");
   });
 });

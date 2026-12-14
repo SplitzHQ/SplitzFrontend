@@ -4,15 +4,28 @@ import { nextTick, ref } from "vue";
 
 import ReloadPrompt from "../ReloadPrompt.vue";
 
+interface ReloadToastOptions {
+  action: { label: string; onClick: () => void };
+  closeButton: boolean;
+  duration: number;
+  onDismiss: () => void;
+  position: string;
+}
+
 const mocks = vi.hoisted(() => ({
   options: undefined as undefined | { onRegistered: (r?: { update: () => void }) => void },
   toast: { info: vi.fn(), success: vi.fn() },
   updateServiceWorker: vi.fn(),
 }));
 
-/** A fake service worker registration with one active worker. */
-function registration(scriptURL: string) {
+/** Builds a fake service worker registration with one active worker. */
+function createRegistration(scriptURL: string) {
   return { active: { scriptURL }, installing: null, unregister: vi.fn(() => Promise.resolve(true)), waiting: null };
+}
+
+/** Returns the message and options passed to the given `toast.info` call. */
+function getInfoToastCall(index = 0): [string, ReloadToastOptions] {
+  return mocks.toast.info.mock.calls[index] as [string, ReloadToastOptions];
 }
 
 const needRefresh = ref(false);
@@ -27,7 +40,7 @@ vi.mock("virtual:pwa-register/vue", () => ({
   },
 }));
 
-// Each mounted prompt watches the shared `needRefresh`. A prompt from an earlier test would show its own toast.
+// Each mounted instance watches the shared `needRefresh` ref, so unmount between tests.
 enableAutoUnmount(afterEach);
 
 describe("ReloadPrompt", () => {
@@ -47,16 +60,13 @@ describe("ReloadPrompt", () => {
     expect(mount(ReloadPrompt).find("*").exists()).toBe(false);
   });
 
-  it("shows a translated toast with an update action for a new version", async () => {
+  it("shows a translated bottom-center toast with an update action for a new version", async () => {
     mount(ReloadPrompt);
 
     needRefresh.value = true;
     await nextTick();
 
-    const [message, options] = mocks.toast.info.mock.calls[0] as [
-      string,
-      { action: { label: string; onClick: () => void }; closeButton: boolean; duration: number; position: string },
-    ];
+    const [message, options] = getInfoToastCall();
     expect(message).toBe("reload-prompt-new-version");
     expect(options.duration).toBe(Infinity);
     expect(options.closeButton).toBe(true);
@@ -67,21 +77,21 @@ describe("ReloadPrompt", () => {
     expect(mocks.updateServiceWorker).toHaveBeenCalledWith(true);
   });
 
-  it("does not show the toast again in the session after the user closes it", async () => {
+  it("does not show the toast again in the same session after the user closes it", async () => {
     const wrapper = mount(ReloadPrompt);
 
     needRefresh.value = true;
     await nextTick();
-    const [, options] = mocks.toast.info.mock.calls[0] as [string, { onDismiss: () => void }];
+    const [, options] = getInfoToastCall();
     options.onDismiss();
 
-    // The waiting worker sets `needRefresh` again, for example after the hourly check or a new mount.
+    // The waiting worker sets `needRefresh` again on hourly checks.
     needRefresh.value = false;
     await nextTick();
     needRefresh.value = true;
     await nextTick();
 
-    // A reload in the same session mounts the component again.
+    // A page reload in the same session mounts ReloadPrompt again.
     wrapper.unmount();
     needRefresh.value = false;
     mount(ReloadPrompt);
@@ -93,9 +103,10 @@ describe("ReloadPrompt", () => {
 
   it("shows the toast again in a new session", async () => {
     const wrapper = mount(ReloadPrompt);
+
     needRefresh.value = true;
     await nextTick();
-    (mocks.toast.info.mock.calls[0] as [string, { onDismiss: () => void }])[1].onDismiss();
+    getInfoToastCall()[1].onDismiss();
 
     wrapper.unmount();
     sessionStorage.clear();
@@ -117,8 +128,8 @@ describe("ReloadPrompt", () => {
   });
 
   it("removes the service worker of an old dev server and keeps other workers", async () => {
-    const devWorker = registration("http://localhost:5173/dev-sw.js?dev-sw");
-    const otherWorker = registration("http://localhost:5173/sw.js");
+    const devWorker = createRegistration("http://localhost:5173/dev-sw.js?dev-sw");
+    const otherWorker = createRegistration("http://localhost:5173/sw.js");
     Object.defineProperty(navigator, "serviceWorker", {
       configurable: true,
       value: { getRegistrations: () => Promise.resolve([devWorker, otherWorker]) },

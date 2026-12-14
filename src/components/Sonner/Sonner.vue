@@ -15,9 +15,8 @@ const props = defineProps<ToasterProps>();
 const { $t } = useFluent();
 
 /**
- * By default a toast swipes only toward its edge. A phone user also expects to swipe it to the side. vue-sonner takes
- * one list for all positions, so the list has both edges: a toast at the bottom, such as the new-version prompt, swipes
- * down.
+ * Allow swiping toward both vertical edges and sideways. vue-sonner takes one direction list for every toast position,
+ * so including `bottom` lets bottom-center toasts like ReloadPrompt dismiss with a downward swipe.
  */
 const SWIPE_DIRECTIONS: ToasterProps["swipeDirections"] = ["top", "bottom", "left", "right"];
 
@@ -90,10 +89,8 @@ html [data-sonner-toast][data-styled="true"] [data-title] {
 }
 
 /*
- * On a desktop a toast is as wide as its content. A long text wraps at the width of the toaster. At phone width
- * vue-sonner makes each toast fill the row, and that stays. The breakpoint is the phone breakpoint of vue-sonner.
- * A toast is `position: absolute` and its `transform` moves it in and out, so `margin-inline: auto` centers it and
- * does not use `transform`.
+ * On desktop viewports (above vue-sonner's 600px mobile breakpoint), shrink each toast to its content width and wrap
+ * long messages at the toaster width. Centering uses `margin-inline: auto` because vue-sonner animates `transform`.
  */
 @media (width > 600px) {
   html [data-sonner-toast][data-styled="true"] {

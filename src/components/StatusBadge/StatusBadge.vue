@@ -1,18 +1,21 @@
 <script setup lang="ts">
 /**
- * An icon in three rings at the top of a result screen. The rules are in `status-badge.usage.ts`.
- * The default slot holds one icon. The icon is decorative, so the text of the screen must give the result.
- * The rings are inside the box, so the box is the full size of the badge and pushes the content under it down.
+ * Decorative status icon framed by three concentric fading rings, used at the top of a result screen.
+ * Usage rules live in `status-badge.usage.ts`.
+ *
+ * Pass one icon in the default slot. Because the badge is decorative (`aria-hidden`), the screen heading
+ * must communicate the result. The rings sit inside the component box, so the badge reserves its full
+ * size in layout flow.
  */
 export interface StatusBadgeProps {
-  /** The color of the icon, the core and the rings. */
+  /** Color tone for the icon, core tint, and outer rings. */
   tone: "success" | "warning" | "error";
 }
 
 const { tone } = defineProps<StatusBadgeProps>();
 
-// Full class strings keep Tailwind's scanner happy. The tokens change with the theme. The core draws its token at a low
-// opacity, so it is a tint of the tone over the page: in the dark theme a solid core was a heavy block.
+// Write full Tailwind class strings so the CSS scanner picks them up.
+// The core uses 15% opacity so it stays a light tint in dark mode.
 const TONE_CLASSES: Record<StatusBadgeProps["tone"], { core: string; ring: string }> = {
   error: {
     core: "bg-comp-status-badge-error-core/15 text-comp-status-badge-error-icon",
@@ -28,22 +31,19 @@ const TONE_CLASSES: Record<StatusBadgeProps["tone"], { core: string; ring: strin
   },
 };
 
-/**
- * The rings from the inner ring to the outer ring. The gaps are even. All rings use one token, and the opacity falls
- * evenly toward the outside, so the rings fade into the page. SPZ-76 tuned these values in its prototype.
- */
-const RINGS = ["inset-8 opacity-50", "inset-4 opacity-31", "inset-0 opacity-12"];
+// Concentric rings ordered from inner to outer, with even spacing and decreasing opacity so they fade into the page.
+const RING_CLASSES = ["inset-8 opacity-50", "inset-4 opacity-31", "inset-0 opacity-12"] as const;
 </script>
 
 <template>
   <div class="relative flex size-42 shrink-0 items-center justify-center">
-    <!-- The rings fade toward the bottom, so the lower half does not compete with the title under the badge. -->
+    <!-- Fade the rings toward the bottom so the lower half stays quiet above the screen title. -->
     <div class="absolute inset-0 mask-b-from-40%">
       <span
-        v-for="ring in RINGS"
-        :key="ring"
+        v-for="ringClass in RING_CLASSES"
+        :key="ringClass"
         aria-hidden="true"
-        :class="['absolute rounded-full border', ring, TONE_CLASSES[tone].ring]"
+        :class="['absolute rounded-full border', ringClass, TONE_CLASSES[tone].ring]"
       />
     </div>
     <div

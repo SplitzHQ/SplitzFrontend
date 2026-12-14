@@ -1,81 +1,80 @@
 /**
- * The usage rules of BrandPattern. This file is the one place for the rules of the component. The rules for the
- * patterns themselves (where a pattern may go, the presets, the limits) are in
- * `src/components/BrandWordmark/brand.usage.ts`. Agents read both through the `spz-component-use` and the
- * `spz-brand-use` skills.
- * The app does not import this file, so the rules do not go into the app bundle.
+ * Component usage rules for `BrandPattern`.
+ * Brand-wide rules for where patterns may appear, presets, and opacity limits live in
+ * `src/components/BrandWordmark/brand.usage.ts`.
+ * App code never imports this file so usage documentation stays out of the bundle.
  */
 import type { AccessibilityNote, RuleScope, UsageRule, UseInsteadRule } from "../usage-rules";
 import type { AppPatternFade } from "./brand-pattern";
 
-/** Where the rules apply. */
+/** Where these rules apply. */
 export const RULE_SCOPE: RuleScope = {
   app: "All rules in this file apply to `src/`.",
   devtools: [
-    "The Patterns tool and the prototypes draw with `devtools/patterns/PatternSvg.vue`, which also has grounds and more fades. They read the generator in `brand-pattern.ts`, so the shapes are the same.",
-    "When a rule does not decide a devtools page, choose and continue. Do not stop to ask, and do not add the choice to this file.",
+    "The Patterns tool and prototypes render via `devtools/patterns/PatternSvg.vue`, which also supports opaque grounds and extra fade masks. Both share the generator in `brand-pattern.ts`.",
+    "When a rule does not cover a devtools page, choose a sensible default and continue without modifying this file.",
   ],
 };
 
-/** When to use BrandPattern. */
+/** When to use `BrandPattern`. */
 export const WHEN_TO_USE: UsageRule[] = [
   {
-    rule: "A screen shows a brand pattern of a `ui` use in `PATTERN_USE_GUIDE` of `brand.usage.ts`. Now only AuthShell shows one, with `SIGN_IN_PATTERN`.",
-    title: "A brand pattern in the app",
+    rule: "Render `BrandPattern` on screens with an approved `ui` use in `PATTERN_USE_GUIDE` (`brand.usage.ts`). Currently only `AuthShell` renders one, using `SIGN_IN_PATTERN`.",
+    title: "In-app brand pattern",
   },
 ];
 
-/** The cases with another component. */
+/** When to pick another component or omit a pattern. */
 export const NOT_A_BRAND_PATTERN: UseInsteadRule[] = [
-  { use: "BrandWordmark or BrandTapMark", when: "The screen must show the logo." },
+  { use: "BrandWordmark or BrandTapGlyph", when: "The screen needs the Splitz logo." },
   {
     use: "No pattern",
-    when: "The surface is a list, a form, a sheet or an amount, or the screen already shows a pattern. See `PATTERN_RULES` in `brand.usage.ts`.",
+    when: "The surface is a list, form, sheet, or currency amount, or the screen already has a pattern. See `PATTERN_RULES` in `brand.usage.ts`.",
   },
 ];
 
-/** How to set the component. */
+/** How to configure and place `BrandPattern`. */
 export const SETUP_RULES: UsageRule[] = [
   {
-    rule: "Give one `AppPattern` from `brand-pattern.ts`. Add a new pattern there as a constant, with the preset of its use. `brand.usage.ts` then reads the constant, so the rules and the app show the same values.",
-    title: "Pattern",
+    rule: "Pass an `AppPattern` constant exported from `brand-pattern.ts`. Define new app presets there so `brand.usage.ts` and the UI read the same values.",
+    title: "Pattern preset",
   },
   {
-    rule: "The parent sets the place and the size of the box, for example `absolute top-0 right-0 -z-10` and a width and a height. The shapes keep their size, so a bigger box shows more shapes and not bigger shapes.",
-    title: "Box",
+    rule: "Size and position the container from the parent (for example `absolute top-0 right-0 -z-10 h-1/3 w-1/2`). Shapes keep a fixed pixel size, so a larger box reveals more shapes instead of scaling them up.",
+    title: "Container sizing",
   },
   {
-    rule: "Put the pattern under the content: in a parent with `isolate`, give the box `-z-10`. Then no field or text sits under the pattern in the stacking order.",
-    title: "Under the content",
+    rule: "Place the pattern behind page content by giving the parent `isolate` and the pattern `-z-10`, keeping text and controls above it in the stacking order.",
+    title: "Stacking order",
   },
 ];
 
-/** When to use each fade. */
+/** When to use each fade mode. */
 export const FADE_GUIDE: Record<AppPatternFade, UsageRule> = {
   corner: {
-    rule: "The pattern is in the top right corner of a screen and fades toward the content. AuthShell uses it.",
+    rule: "Anchors the pattern to the top-right corner and fades it out toward the page content. Used by `AuthShell`.",
     title: "corner",
   },
   none: {
-    rule: "The box already has a clear edge, for example a group cover. No use in the app has it now.",
+    rule: "Renders without a fade mask when the container has an explicit boundary, such as a group cover. Unused in the app right now.",
     title: "none",
   },
 };
 
-/** Accessibility rules that the component follows, written for the people who use it. */
+/** Accessibility properties built into `BrandPattern`. */
 export const ACCESSIBILITY_NOTES: AccessibilityNote[] = [
   {
-    text: "The pattern has `aria-hidden` and `pointer-events: none`. A screen reader does not read it, and a tap goes through it.",
-    title: "Decoration",
+    text: 'The wrapper sets `aria-hidden="true"` and `pointer-events: none`, so screen readers skip it and taps pass through.',
+    title: "Decorative layer",
   },
   {
-    text: "The pattern does not move, so reduced motion changes nothing.",
-    title: "Motion",
+    text: "The pattern is static, so reduced-motion preferences require no change.",
+    title: "No motion",
   },
 ];
 
 /**
- * Decisions that the user has not made. Ask the user before you rely on a rule that one of these questions affects.
- * Remove a question when the user decides it, and write the decision into the rules above.
+ * Unresolved decisions. Ask the user before relying on behavior affected by an open question, then move the decision
+ * into the rules above and remove the question.
  */
 export const OPEN_QUESTIONS: string[] = [];

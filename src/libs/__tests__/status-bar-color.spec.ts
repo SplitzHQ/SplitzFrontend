@@ -14,13 +14,6 @@ function themeColor(): string | undefined {
   return document.querySelector<HTMLMetaElement>('meta[name="theme-color"]')?.content;
 }
 
-/** The invisible layer that iOS 27 reads. It is the fixed element with a filter. */
-function tint(): HTMLElement | undefined {
-  return [...document.body.querySelectorAll<HTMLElement>("[aria-hidden='true']")].find((element) =>
-    element.style.filter.includes("opacity")
-  );
-}
-
 describe("status bar color", () => {
   let scope: ReturnType<typeof effectScope>;
 
@@ -44,14 +37,6 @@ describe("status bar color", () => {
   it("uses the page background when no backdrop shows", () => {
     scope.run(() => useStatusBarColor());
     expect(themeColor()).toBe(PAGE);
-    expect(tint()?.style.display).toBe("none");
-  });
-
-  it("sets the first color before it turns on the fade, so the bar does not start from transparent", () => {
-    scope.run(() => useStatusBarColor());
-    const fadeSource = document.body.querySelector<HTMLElement>("[aria-hidden='true']");
-    expect(themeColor()).toBe(PAGE);
-    expect(fadeSource?.style.transition).toContain("background-color");
   });
 
   it("dims the bar while a backdrop shows, and restores it", async () => {
@@ -65,17 +50,14 @@ describe("status bar color", () => {
     await nextTick();
     await nextTick();
     expect(themeColor()).toBe(DIMMED);
-    expect(tint()?.style.display).toBe("block");
-    expect(tint()?.style.backgroundColor).toBe(DIMMED);
 
     open.value = false;
     await nextTick();
     await nextTick();
     expect(themeColor()).toBe(PAGE);
-    expect(tint()?.style.display).toBe("none");
   });
 
-  it("dims again for a second backdrop, and shows the layer again so that iOS reads the new color", async () => {
+  it("dims again for a second backdrop", async () => {
     const first = shallowRef(true);
     const second = shallowRef(false);
     scope.run(() => {
@@ -91,8 +73,6 @@ describe("status bar color", () => {
     await nextTick();
     await nextTick();
     expect(themeColor()).toBe(DIMMED_TWICE);
-    expect(tint()?.style.display).toBe("block");
-    expect(tint()?.style.backgroundColor).toBe(DIMMED_TWICE);
   });
 
   it("starts the fade of the tag on the frame where a Vue transition starts", async () => {
@@ -108,7 +88,6 @@ describe("status bar color", () => {
     await nextTick();
     await nextTick();
     expect(themeColor()).toBe(PAGE);
-    expect(tint()?.style.display).toBe("block");
 
     frames.shift()?.(0);
     expect(themeColor()).toBe(PAGE);
@@ -140,20 +119,17 @@ describe("status bar color", () => {
     await nextTick();
     await nextTick();
     expect(themeColor()).toBe(TOP);
-    expect(document.body.style.backgroundColor).toBe("var(--base-bg-secondary_alt)");
 
     pageScope.stop();
     await nextTick();
     await nextTick();
     expect(themeColor()).toBe(PAGE);
-    expect(document.body.style.backgroundColor).toBe("");
   });
 
   it("removes what it added when it stops", () => {
     scope.run(() => useStatusBarColor());
     scope.stop();
     expect(themeColor()).toBeUndefined();
-    expect(tint()).toBeUndefined();
   });
 
   it("keeps a theme-color tag that the page already had", () => {

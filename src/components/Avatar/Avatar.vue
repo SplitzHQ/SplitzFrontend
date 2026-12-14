@@ -28,6 +28,64 @@ export interface AvatarProps {
 /** The grid has room for this number of pictures. Callers can pass all the members of a group. */
 const MAX_GRID_IMAGES = 4;
 
+/** The classes of one avatar size. */
+interface SizeClasses {
+  /** The frame of one picture. */
+  frame: string;
+  /** The frame of a grid. */
+  groupFrame: string;
+  /** The picture or the tile when the avatar has one picture. */
+  single: string;
+  /** Each picture or tile in a grid. */
+  multiple: string;
+}
+
+/*
+ * The `icon-*` size of the initial follows the side of its tile. In a grid, the corner of the frame is the corner of a
+ * tile plus the padding, so the two curves stay parallel. The `xxs` grid has no caller, and its tiles have no room for an
+ * initial. The `header` size shows only one picture, so it has no grid classes.
+ */
+const SIZE_CLASSES: Record<AvatarProps["size"], SizeClasses> = {
+  header: {
+    frame: "size-8 rounded-lg",
+    groupFrame: "size-8 rounded-lg",
+    multiple: "",
+    single: "size-8 rounded-lg icon-3.5",
+  },
+  lg: {
+    frame: "size-16 rounded-2xl",
+    groupFrame: "size-16 rounded-xl [--pair-shift:--spacing(0.375)]",
+    multiple: "size-6.75 rounded-lg icon-3",
+    single: "size-16 rounded-2xl icon-7.25",
+  },
+  sm: {
+    frame: "size-12 rounded-xl",
+    groupFrame: "size-12 rounded-05xl [--pair-shift:--spacing(0.25)]",
+    multiple: "size-5 rounded-[--spacing(1.75)] icon-2.5",
+    single: "size-12 rounded-xl icon-5.5",
+  },
+  xs: {
+    frame: "size-10 rounded-05xl",
+    groupFrame: "size-10 rounded-lg [--pair-shift:--spacing(0.125)]",
+    multiple: "size-4 rounded-[--spacing(1.25)] icon-2.5",
+    single: "size-10 rounded-05xl icon-4.5",
+  },
+  xxs: {
+    frame: "size-5 rounded-md",
+    groupFrame: "size-5 rounded-md",
+    multiple: "size-1 rounded-sm icon-0",
+    single: "size-5 rounded-md icon-2.5",
+  },
+};
+
+/*
+ * The edge of a photo can have the same color as the background, so a photo has a faint line inside its edge. An outline
+ * follows the corners and does not change the size. A tile with an initial has no line, because its fill is already
+ * different from the background. See `avatar.usage.ts`.
+ */
+const PICTURE_LINE_CLASS =
+  "outline -outline-offset-1 outline-core-alpha-black-5 in-[.dark]:outline-core-alpha-white-10";
+
 const { images, size } = defineProps<AvatarProps>();
 
 const failedSources = shallowReactive(new Set<string>());
@@ -35,14 +93,15 @@ const failedSources = shallowReactive(new Set<string>());
 const isGroup = computed(() => images.length > 1);
 
 /**
- * Two people go on a diagonal of the grid: the first at the top left and the second at the bottom right. In one row they
- * would leave an empty band above and below. The tiles keep the size of a grid tile and move a little to the center. See
- * `avatar.usage.ts`.
+ * Places a two-member group on the grid diagonal (top-left and bottom-right) instead of a single centered row,
+ * avoiding empty horizontal bands while nudging both tiles slightly inward. See `avatar.usage.ts`.
  */
-const isPair = computed(() => images.length === 2);
+const isDiagonalPair = computed(() => images.length === 2);
+const sizeClasses = computed(() => SIZE_CLASSES[size]);
+const tileClass = computed(() => (isGroup.value ? sizeClasses.value.multiple : sizeClasses.value.single));
 
-/** The pictures to show. A missing picture and a picture that failed to load have a null source and show a tile. */
-const shownImages = computed(() =>
+/** Normalized avatar items (capped at `MAX_GRID_IMAGES`), falling back to `null` `src` when missing or errored. */
+const displayedImages = computed(() =>
   images.slice(0, MAX_GRID_IMAGES).map(({ alt, src }) => {
     const resolved = resolveAssetUrl(src);
     return {
@@ -54,17 +113,17 @@ const shownImages = computed(() =>
   })
 );
 
-/** A grid is one picture for a screen reader, with one name. A single picture uses its own `alt`. */
+/** Combined accessible label for multi-member grids; single avatars expose their own `alt` directly. */
 const gridLabel = computed(() =>
   isGroup.value
-    ? shownImages.value
+    ? displayedImages.value
         .map(({ alt }) => alt)
         .filter(Boolean)
         .join(", ") || undefined
     : undefined
 );
 
-/** Replaces a picture that failed to load with the tile. */
+/** Marks a failed image URL so its tile falls back to an initial. */
 function onImageError(src: string) {
   failedSources.add(src);
 }
@@ -73,26 +132,25 @@ function onImageError(src: string) {
 <template>
   <div
     :class="[
-      'img-container',
-      size,
-      isGroup && 'is-group',
+      isGroup ? sizeClasses.groupFrame : sizeClasses.frame,
       'flex shrink-0 items-center justify-center bg-core-alpha-brand-10',
     ]"
     :role="gridLabel ? 'img' : undefined"
     :aria-label="gridLabel"
   >
     <div
-      :class="[isPair ? 'grid grid-cols-2' : 'flex flex-wrap justify-center', 'gap-0.5']"
-      :data-pair="isPair || undefined"
+      :class="[isDiagonalPair ? 'grid grid-cols-2' : 'flex flex-wrap justify-center', 'gap-0.5']"
+      :data-pair="isDiagonalPair || undefined"
     >
-      <!-- The position is the key, because two people with no picture have the same source. -->
-      <template v-for="(image, index) in shownImages" :key="index">
+      <!-- Key by index because multiple members without photos share `src: null`. -->
+      <template v-for="(image, index) in displayedImages" :key="index">
         <img
           v-if="image.src"
           :class="[
-            isGroup ? 'image-count-multiple' : 'image-count-single',
-            isPair && index === 1 && 'col-start-2 row-start-2',
-            'picture-line block object-cover',
+            tileClass,
+            isDiagonalPair && index === 1 && 'col-start-2 row-start-2',
+            PICTURE_LINE_CLASS,
+            'block object-cover',
           ]"
           :src="image.src"
           :alt="isGroup ? '' : image.alt"
@@ -101,8 +159,8 @@ function onImageError(src: string) {
         <div
           v-else
           :class="[
-            isGroup ? 'image-count-multiple' : 'image-count-single',
-            isPair && index === 1 && 'col-start-2 row-start-2',
+            tileClass,
+            isDiagonalPair && index === 1 && 'col-start-2 row-start-2',
             'flex items-center justify-center leading-none font-semibold select-none',
           ]"
           :style="AVATAR_TONE_STYLES[image.tone]"
@@ -118,109 +176,13 @@ function onImageError(src: string) {
   </div>
 </template>
 
-<style lang="scss" scoped>
-@reference '../../assets/base.css';
-
-/*
- * The edge of a photo can have the same color as the background, so a photo has a faint line inside its edge. An outline
- * follows the corners and does not change the size. A tile with an initial has no line, because its fill is already
- * different from the background. See `avatar.usage.ts`.
- */
-.picture-line {
-  outline: 1px solid var(--core-alpha-black-5);
-  outline-offset: -1px;
-}
-
-.dark .picture-line {
-  outline-color: var(--core-alpha-white-10);
-}
-
-/*
- * The two tiles of a pair move to the center by `--pair-shift` on each axis. At the grid position, the rounded corners
- * leave a gap of about 7px to 9px on the diagonal. Each size sets the shift so that this gap is about 5px to 6px. See
- * `avatar.usage.ts`.
- */
+<style scoped>
 [data-pair] > :first-child {
-  translate: var(--pair-shift) var(--pair-shift);
+  translate: var(--pair-shift, 0px) var(--pair-shift, 0px);
 }
 
 [data-pair] > :last-child {
-  translate: calc(var(--pair-shift) * -1) calc(var(--pair-shift) * -1);
-}
-
-/*
- * The `icon-*` size of the initial follows the side of its tile. In a group, the corner of the frame is the corner of a
- * tile plus the padding, so the two curves stay parallel.
- */
-.img-container.xxs {
-  @apply h-5 w-5 rounded-md;
-
-  .image-count-single {
-    @apply h-5 w-5 rounded-md icon-2.5;
-  }
-
-  /* No caller uses this grid, and its tiles have no room for an initial. */
-  .image-count-multiple {
-    @apply h-1 w-1 rounded-sm icon-0;
-  }
-}
-
-.img-container.header {
-  @apply h-8 w-8 rounded-lg;
-
-  .image-count-single {
-    @apply h-8 w-8 rounded-lg icon-3.5;
-  }
-}
-
-.img-container.xs {
-  @apply h-10 w-10 rounded-05xl;
-  --pair-shift: 0.5px;
-
-  &.is-group {
-    @apply rounded-lg;
-  }
-
-  .image-count-single {
-    @apply h-10 w-10 rounded-05xl icon-4.5;
-  }
-
-  .image-count-multiple {
-    @apply h-4 w-4 rounded-[0.3125rem] icon-2.5;
-  }
-}
-
-.img-container.sm {
-  @apply h-12 w-12 rounded-xl;
-  --pair-shift: 1px;
-
-  &.is-group {
-    @apply rounded-05xl;
-  }
-
-  .image-count-single {
-    @apply h-12 w-12 rounded-xl icon-5.5;
-  }
-
-  .image-count-multiple {
-    @apply h-5 w-5 rounded-[0.4375rem] icon-2.5;
-  }
-}
-
-.img-container.lg {
-  @apply h-16 w-16 rounded-2xl;
-  --pair-shift: 1.5px;
-
-  &.is-group {
-    @apply rounded-xl;
-  }
-
-  .image-count-single {
-    @apply h-16 w-16 rounded-2xl icon-7.25;
-  }
-
-  .image-count-multiple {
-    @apply h-6.75 w-6.75 rounded-lg icon-3;
-  }
+  --shift-back: calc(-1 * var(--pair-shift, 0px));
+  translate: var(--shift-back) var(--shift-back);
 }
 </style>

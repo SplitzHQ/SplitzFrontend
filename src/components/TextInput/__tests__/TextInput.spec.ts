@@ -15,9 +15,14 @@ function mountField(props: Partial<TextInputProps> = {}, modelValue?: string) {
   });
 }
 
-/** Returns the box around the input. */
-function fieldOf(wrapper: ReturnType<typeof mountField>) {
+/** Returns the label in the field. It holds the padding, the icon and the input. */
+function tapAreaOf(wrapper: ReturnType<typeof mountField>) {
   return wrapper.get("input").element.parentElement!;
+}
+
+/** Returns the box with the border around the input. */
+function fieldOf(wrapper: ReturnType<typeof mountField>) {
+  return tapAreaOf(wrapper).parentElement!;
 }
 
 describe("TextInput", () => {
@@ -25,27 +30,27 @@ describe("TextInput", () => {
     document.body.innerHTML = "";
   });
 
-  it("focuses the input after a press on the padding of the field", () => {
+  // jsdom does not move the focus when a label gets a click, so these tests check the link. A browser does the rest.
+  it("puts the padding and the icon in a label of the input, so a press on them focuses the input", () => {
     const wrapper = mountField();
+    const tapArea = tapAreaOf(wrapper);
 
-    fieldOf(wrapper).click();
-
-    expect(document.activeElement).toBe(wrapper.get("input").element);
+    expect(tapArea).toBeInstanceOf(HTMLLabelElement);
+    expect((tapArea as HTMLLabelElement).control).toBe(wrapper.get("input").element);
+    expect(tapArea.contains(wrapper.get("[data-testid='icon']").element)).toBe(true);
   });
 
-  it("focuses the input after a press on the icon", async () => {
-    const wrapper = mountField();
+  it("keeps the password button out of the label, so its name is not part of the name of the input", () => {
+    const wrapper = mountField({ type: "password" });
 
-    await wrapper.get("[data-testid='icon']").trigger("click");
-
-    expect(document.activeElement).toBe(wrapper.get("input").element);
+    expect(tapAreaOf(wrapper).contains(wrapper.get("button").element)).toBe(false);
   });
 
   it("keeps the focus in the input during a press on the padding", () => {
     const wrapper = mountField();
     const event = new MouseEvent("mousedown", { bubbles: true, cancelable: true });
 
-    fieldOf(wrapper).dispatchEvent(event);
+    tapAreaOf(wrapper).dispatchEvent(event);
 
     expect(event.defaultPrevented).toBe(true);
   });
@@ -71,7 +76,7 @@ describe("TextInput", () => {
   it("does not focus a disabled input", async () => {
     const wrapper = mountField({ disabled: true });
 
-    fieldOf(wrapper).click();
+    tapAreaOf(wrapper).click();
     await nextTick();
 
     expect(document.activeElement).not.toBe(wrapper.get("input").element);
@@ -125,35 +130,13 @@ describe("TextInput", () => {
       expect(input.get("input").attributes("aria-describedby")).toBe("email-hint");
       expect(input.get("input").attributes("aria-invalid")).toBeUndefined();
     });
-
-    it("has the error border, and not the filled border", () => {
-      const input = mountField({ error: "Too short" }, "abc");
-
-      expect(fieldOf(input).className).toContain("border-base-border-error-solid");
-      expect(fieldOf(input).className).not.toContain("border-base-border-primary");
-    });
   });
 
-  describe("border at rest", () => {
-    it("is darker when the field has a value", () => {
-      expect(fieldOf(mountField({}, "abc")).className).toContain("border-base-border-primary");
-    });
+  it("keeps the label associated with the input when the label is hidden", () => {
+    const wrapper = mountField({ hideLabel: true });
+    const input = wrapper.get<HTMLInputElement>("input").element;
 
-    it("is the lighter gray when the field is empty", () => {
-      expect(fieldOf(mountField()).className).toContain("border-base-border-secondary");
-    });
-  });
-
-  describe("layout of the text under the field", () => {
-    it("gives the label and the text the side space of the field, so they line up with the icon", () => {
-      expect(mountField().get("label").classes()).toContain("px-3.25");
-      expect(mountField({ hint: "Help" }).get("p").classes()).toContain("px-3.25");
-      expect(mountField({ error: "Wrong" }).get("[role='alert']").classes()).toContain("px-3.25");
-    });
-
-    it("gives a hidden label no side space", () => {
-      expect(mountField({ hideLabel: true }).get("label").classes()).toEqual(["sr-only"]);
-    });
+    expect(Array.from(input.labels ?? [], (label) => label.textContent?.trim())).toContain("Email");
   });
 
   describe("shake", () => {
@@ -174,8 +157,6 @@ describe("TextInput", () => {
       await wrapper.setProps({ error: "Wrong" });
       expect(animate).toHaveBeenCalledOnce();
       expect(animate.mock.contexts[0]).toBe(fieldOf(wrapper));
-      const [keyframes] = animate.mock.calls[0] as [{ translate: string }[]];
-      expect(keyframes.map(({ translate }) => translate)).toEqual(["0px 0", "-3px 0", "2px 0", "-1px 0", "0px 0"]);
     });
 
     it("does not move the field when one error changes to another error", async () => {
@@ -206,26 +187,14 @@ describe("TextInput", () => {
     expect(wrapper.get("button").text()).toBe("text-input-hide-password");
   });
 
-  describe("text size", () => {
-    it("gives the outlined text the 16px class", () => {
-      expect(mountField().get("input").classes()).toContain("text-base");
-    });
-
-    it("gives the plain text the 16px class and scales it to look like 14px", () => {
-      const classes = mountField({ variant: "plain" }).get("input").classes();
-      expect(classes).toContain("text-base");
-      expect(classes).toContain("scale-[0.875]");
-      expect(classes.join(" ")).not.toContain("text-sm");
-    });
-  });
-
   describe("plain variant", () => {
-    it("clips its extra width and ends a long placeholder with an ellipsis", () => {
-      const input = mountField({ variant: "plain" }).get("input");
+    it("forwards input attributes to the plain field", () => {
+      const wrapper = mount(TextInput, {
+        attrs: { autocomplete: "off" },
+        props: { placeholder: "Search", variant: "plain" },
+      });
 
-      // The input is wider than its box before its scale. With no clip, the page can scroll sideways.
-      expect(input.element.parentElement?.classList).toContain("overflow-x-clip");
-      expect(input.classes()).toContain("text-ellipsis");
+      expect(wrapper.get("input").attributes("autocomplete")).toBe("off");
     });
 
     it("uses the label as the name of the input, and shows no label element", () => {

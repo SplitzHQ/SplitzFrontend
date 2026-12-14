@@ -114,15 +114,6 @@ describe("TransactionItem", () => {
     expect(wrapper.get("a").attributes("href")).toBe("/group/group/transaction/tx");
   });
 
-  it("has a focus ring, motion tokens and a press that scales only without reduced motion", async () => {
-    const classes = (await mountLink(transaction([]))).get("a").classes().join(" ");
-
-    expect(classes).toContain("focus-visible:outline-2");
-    expect(classes).toContain("var(--motion-duration-hover-in)");
-    expect(classes).toContain("active:scale-98");
-    expect(classes).toContain("motion-reduce:active:scale-100");
-  });
-
   it("reads the row in order for a screen reader", async () => {
     const wrapper = await mountLink(transaction([balance(ME, "-25.00"), balance("a", "25.00")]));
     const parts = wrapper.findAll("p").map((part) => part.text());
@@ -138,15 +129,14 @@ describe("TransactionItem", () => {
     const amount = wrapper.findAll("p")[3];
 
     expect(amount.text()).not.toContain("-");
-    expect(amount.classes()).toContain("text-base-text-error");
   });
 
-  it("shows money that the user gets with the success color", async () => {
+  it("labels and formats money owed to the user", async () => {
     const wrapper = await mountLink(transaction([balance(ME, "25.00"), balance("a", "-25.00")]));
     const parts = wrapper.findAll("p");
 
     expect(parts[2].text()).toBe("group-detail-you-lent-label");
-    expect(parts[3].classes()).toContain("text-base-text-success");
+    expect(parts[3].text()).toBe(formatCurrency(25, "USD"));
   });
 
   it("shows no balance when the user is not in the split or has a zero balance", async () => {

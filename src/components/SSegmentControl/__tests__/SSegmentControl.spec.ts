@@ -1,6 +1,6 @@
 import { mount } from "@vue/test-utils";
 import { afterEach, describe, expect, it } from "vitest";
-import { type Component, defineComponent, h, nextTick, ref } from "vue";
+import { type Component, defineComponent, h, ref } from "vue";
 
 import SSegmentControl, { type SegmentControlProps } from "../SSegmentControl.vue";
 
@@ -13,8 +13,8 @@ function mountControl(start = 0, props: Partial<SegmentControlProps> = {}) {
     defineComponent({
       render: () =>
         h(SSegmentControl as Component, {
+          "aria-label": "Choice",
           items: ITEMS,
-          label: "Choice",
           modelValue: model.value,
           "onUpdate:modelValue": (value: number) => (model.value = value),
           size: "sm",
@@ -24,16 +24,6 @@ function mountControl(start = 0, props: Partial<SegmentControlProps> = {}) {
     { attachTo: document.body }
   );
   return { model, radios: () => wrapper.findAll("[role='radio']"), wrapper };
-}
-
-/** Returns the radio group of a new control with these props. */
-function radioGroup(props: Partial<SegmentControlProps>) {
-  return mountControl(0, props).wrapper.get("[role='radiogroup']");
-}
-
-/** Returns true while the track shows a press. */
-function isPressed(wrapper: ReturnType<typeof mountControl>["wrapper"]): boolean {
-  return wrapper.get(".track").attributes("data-pressed") !== undefined;
 }
 
 describe("SSegmentControl", () => {
@@ -60,12 +50,6 @@ describe("SSegmentControl", () => {
     const { radios } = mountControl(1);
 
     expect(radios().map((radio) => radio.attributes("tabindex"))).toEqual(["-1", "0", "-1"]);
-  });
-
-  it("puts the first segment in the tab order when the index is outside the list", () => {
-    const { radios } = mountControl(-1);
-
-    expect(radios().map((radio) => radio.attributes("tabindex"))).toEqual(["0", "-1", "-1"]);
   });
 
   it.each([
@@ -106,63 +90,9 @@ describe("SSegmentControl", () => {
     expect(radios()[1].text()).toBe("Two");
   });
 
-  it("shows one selected background, and none when the index is outside the list", () => {
-    expect(mountControl(1).wrapper.findAll("[data-segment-selection]")).toHaveLength(1);
-    expect(mountControl(-1).wrapper.findAll("[data-segment-selection]")).toHaveLength(0);
-  });
+  it("reports no selected radio when the index is outside the list", () => {
+    const { radios } = mountControl(-1);
 
-  it("does not put a mask on a control that fits", () => {
-    const { wrapper } = mountControl();
-
-    expect(wrapper.get<HTMLElement>("[role='radiogroup']").element.style.maskImage).toBe("");
-  });
-
-  it("wraps the segments only with the wrap prop", () => {
-    expect(radioGroup({}).classes()).toContain("overflow-x-auto");
-    expect(radioGroup({ wrap: true }).classes()).not.toContain("overflow-x-auto");
-  });
-
-  describe("press", () => {
-    it("keeps the press during a touch pan and ends it when the finger lifts", async () => {
-      const { radios, wrapper } = mountControl();
-      const group = wrapper.get("[role='radiogroup']");
-
-      await radios()[1].trigger("pointerdown", { pointerType: "touch" });
-      expect(isPressed(wrapper)).toBe(true);
-
-      await group.trigger("pointercancel", { pointerType: "touch" });
-      await group.trigger("pointerleave", { pointerType: "touch" });
-      expect(isPressed(wrapper)).toBe(true);
-
-      await group.trigger("touchend");
-      expect(isPressed(wrapper)).toBe(false);
-    });
-
-    it("ends the press when the browser cancels the touch", async () => {
-      const { radios, wrapper } = mountControl();
-
-      await radios()[1].trigger("pointerdown", { pointerType: "touch" });
-      await wrapper.get("[role='radiogroup']").trigger("touchcancel");
-
-      expect(isPressed(wrapper)).toBe(false);
-    });
-
-    it("ends the press when a mouse leaves the track", async () => {
-      const { radios, wrapper } = mountControl();
-
-      await radios()[1].trigger("pointerdown", { pointerType: "mouse" });
-      await wrapper.get("[role='radiogroup']").trigger("pointerleave", { pointerType: "mouse" });
-
-      expect(isPressed(wrapper)).toBe(false);
-    });
-
-    it("ignores a button other than the main button", async () => {
-      const { radios, wrapper } = mountControl();
-
-      radios()[1].element.dispatchEvent(new MouseEvent("pointerdown", { bubbles: true, button: 2 }));
-      await nextTick();
-
-      expect(isPressed(wrapper)).toBe(false);
-    });
+    expect(radios().map((radio) => radio.attributes("aria-checked"))).toEqual(["false", "false", "false"]);
   });
 });

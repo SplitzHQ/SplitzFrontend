@@ -1,76 +1,111 @@
-import { shallowRef, type TransitionProps } from "vue";
+import { shallowRef, type ShallowRef, type TransitionProps } from "vue";
 import type { Router } from "vue-router";
 
 /**
- * The change between two pages of the app. The new page slides in from the right over the old page, and the
- * old page moves 30% to the left, as on iOS. A back navigation plays the same motion in reverse. The user picked this
- * look in the prototype `2026-11-05-home-motion`. The classes are in `App.vue`.
+ * iOS-style slide transitions between full-screen routes.
+ * Forward navigation slides the incoming page in from the right while shifting the outgoing page 30% left; back
+ * navigation plays the reverse. Matching CSS classes live in `App.vue`.
  *
- * The window scrolls the page, so two pages cannot both scroll it while they move. During the motion each page is a
- * fixed layer of the size of the screen and scrolls itself: the old page keeps the place where the person left it, and
- * the new page starts at the top, or at its saved place after a back navigation. A fixed child, for example the plus
- * button, stays in its place, because the layer is its containing block. After the motion the new page goes back into
- * the flow and the window gets its scroll position.
+ * Because `window` holds only one scroll offset at a time, the transition hooks pin both `.page` wrappers as
+ * viewport-sized `position: fixed` layers during the slide. The outgoing page keeps the user's current scroll position,
+ * and the incoming page starts at `0` when moving forward or at its saved history offset when moving back. Fixed
+ * descendants (such as floating action buttons) stay anchored to their page because the transformed `.page` wrapper is
+ * their containing block. When the enter transition finishes, the incoming page returns to normal document flow and
+ * `window` scrolls to match it.
  */
 
-/** The direction of a page change. */
+/** Navigation direction used to pick the `<Transition>` name (`page-forward` or `page-back`). */
 export type PageDirection = "forward" | "back";
 
-/** The fields that vue-router writes to the history state of each entry. */
+/** Scroll state of a page, accounting for pinned layers during an active route transition. */
+export interface PageScrollState {
+  /** `true` while the enclosing `.page` wrapper is pinned as `position: fixed` mid-transition. */
+  isPinned: boolean;
+  /** Effective vertical scroll offset in pixels. */
+  scrollTop: number;
+}
+
+/** Return value of `usePageTransition`. */
+export interface UsePageTransitionReturn {
+  /** Current navigation direction, used to pick the `page-forward` or `page-back` transition. */
+  direction: ShallowRef<PageDirection>;
+  /** Lifecycle hooks to bind onto `<Transition>` with `v-bind`. */
+  hooks: TransitionProps;
+}
+
+/** Subset of `window.history.state` written by Vue Router for each history entry. */
 interface RouterHistoryState {
+  /** History stack index managed by Vue Router. */
   position?: number;
-  /** The scroll position of the entry when the person left it with a push. */
+  /** Window scroll coordinates recorded by Vue Router before leaving the entry. */
   scroll?: { left: number; top: number } | null;
 }
 
-const routerState = () => (history.state ?? {}) as RouterHistoryState;
-
-/** Makes a page a fixed layer of the size of the screen that shows its content from `top`. */
-function freeze(el: Element, top: number): void {
-  const page = el as HTMLElement;
-  Object.assign(page.style, { inset: "0", overflow: "hidden", position: "fixed" });
-  page.scrollTop = top;
+/** Reads Vue Router's state object from the current browser history entry. */
+function readRouterHistoryState(): RouterHistoryState {
+  return (history.state ?? {}) as RouterHistoryState;
 }
 
-/** Puts a page back into the flow. */
-function release(el: Element): void {
-  const page = el as HTMLElement;
-  page.style.removeProperty("inset");
-  page.style.removeProperty("overflow");
-  page.style.removeProperty("position");
+/** Pins a `.page` wrapper to the viewport and sets its internal scroll offset to `scrollTop`. */
+function pinPageLayer(element: Element, scrollTop: number): void {
+  const pageElement = element as HTMLElement;
+  Object.assign(pageElement.style, { inset: "0", overflow: "hidden", position: "fixed" });
+  pageElement.scrollTop = scrollTop;
+}
+
+/** Returns a `.page` wrapper to normal document flow. */
+function unpinPageLayer(element: Element): void {
+  const pageElement = element as HTMLElement;
+  pageElement.style.removeProperty("inset");
+  pageElement.style.removeProperty("overflow");
+  pageElement.style.removeProperty("position");
 }
 
 /**
- * Returns the name of the transition for the current page change and the hooks that keep the scroll positions. Call it
- * once, in `App.vue`.
+ * Reads the vertical scroll offset for the page containing `element`.
+ * While `usePageTransition` pins the enclosing `.page` wrapper as `position: fixed`, `window.scrollY` no longer
+ * reflects that page's scroll position, so this reads the wrapper's `scrollTop` instead.
  */
-export function usePageTransition(router: Router) {
-  const direction = shallowRef<PageDirection>("forward");
-  let lastPosition = routerState().position ?? 0;
-  /** The place of the new page, read when the change starts. */
-  let enterTop = 0;
+export function getPageScrollState(element: Element | null | undefined): PageScrollState {
+  const pageElement = element?.closest<HTMLElement>(".page");
+  if (pageElement?.style.position === "fixed") {
+    return { isPinned: true, scrollTop: pageElement.scrollTop };
+  }
+  return { isPinned: false, scrollTop: window.scrollY };
+}
 
-  // The position grows with each push and goes down with each back step. A replace keeps it and counts as forward.
+/**
+ * Tracks route navigation direction and provides `<Transition>` hooks that preserve scroll positions across slides.
+ * Call once in `App.vue`.
+ */
+export function usePageTransition(router: Router): UsePageTransitionReturn {
+  const direction = shallowRef<PageDirection>("forward");
+  let previousHistoryPosition = readRouterHistoryState().position ?? 0;
+  let enteringScrollTop = 0;
+
+  // Vue Router increases `position` on `push` and forward navigation, decreases it on `back`, and leaves it unchanged
+  // on `replace` (which slides forward).
   router.afterEach(() => {
-    const position = routerState().position ?? 0;
-    direction.value = position < lastPosition ? "back" : "forward";
-    lastPosition = position;
+    const currentPosition = readRouterHistoryState().position ?? 0;
+    direction.value = currentPosition < previousHistoryPosition ? "back" : "forward";
+    previousHistoryPosition = currentPosition;
   });
 
   const hooks: TransitionProps = {
-    onAfterEnter: (el) => {
-      release(el);
-      window.scrollTo({ behavior: "instant", top: enterTop });
+    onAfterEnter: (element) => {
+      unpinPageLayer(element);
+      window.scrollTo({ behavior: "instant", top: enteringScrollTop });
     },
-    onBeforeLeave: (el) => {
-      // This hook runs before the new page is in the document, so the window still has the place of the old page.
-      freeze(el, window.scrollY);
+    onBeforeLeave: (element) => {
+      // Runs while `window.scrollY` still holds the outgoing page's scroll position (`scrollBehavior` in
+      // `src/router/index.ts` returns `false`, so Vue Router does not scroll `window` before the slide finishes).
+      pinPageLayer(element, window.scrollY);
     },
-    onEnter: (el) => {
-      enterTop = direction.value === "back" ? (routerState().scroll?.top ?? 0) : 0;
-      freeze(el, enterTop);
+    onEnter: (element) => {
+      enteringScrollTop = direction.value === "back" ? (readRouterHistoryState().scroll?.top ?? 0) : 0;
+      pinPageLayer(element, enteringScrollTop);
     },
-    onEnterCancelled: release,
+    onEnterCancelled: unpinPageLayer,
   };
 
   return { direction, hooks };
