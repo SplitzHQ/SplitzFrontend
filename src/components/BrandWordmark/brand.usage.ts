@@ -4,7 +4,7 @@
  * Agents consult this file via `spz-brand-use`; component-level rules live in `brand-wordmark.usage.ts`.
  * App code never imports this file, keeping rule text out of the production bundle.
  */
-import { SIGN_IN_PATTERN, type PatternSettings } from "@/components/BrandPattern/brand-pattern";
+import { SIGN_IN_BACKDROP } from "@/components/BrandBackdrop/brand-backdrop";
 
 import { BRAND_COLOR, LIGHT_COLOR } from "./brand-glyph";
 
@@ -360,11 +360,38 @@ const PATTERN_LOOKS: Record<BrandPattern, Omit<PatternGuide, "pattern">> = {
 export const PATTERN_GUIDE: PatternGuide[] = PATTERNS.map((pattern) => ({ pattern, ...PATTERN_LOOKS[pattern] }));
 
 /**
- * Generator parameters for a brand pattern preset, derived from `PatternSettings` in
- * `src/components/BrandPattern/brand-pattern.ts` so the app and the devtools Patterns tool share one definition.
- * Lengths use box units (640-wide reference coordinates in devtools, CSS pixels in the app).
+ * Generator parameters for a brand pattern preset, matching `devtools/patterns/brand-pattern.ts` so presets render
+ * identically in the Patterns tool (lengths are relative to a 640-unit reference width).
  */
-export type PatternPreset = Omit<PatternSettings, "shift">;
+export interface PatternPreset {
+  /** Base grid cell size in 640-wide coordinate units. */
+  cell: number;
+  /** Shape size multiplier relative to `cell`. */
+  scale: number;
+  /** Deterministic PRNG seed used by the `noise` direction. */
+  seed: number;
+  /** Grid density multiplier along both axes. */
+  density: number;
+  direction: "ltr" | "ttb" | "diagonal" | "radial" | "wave" | "noise";
+  /** Reverses the progression direction when `true`. */
+  reverse: boolean;
+  ease: "linear" | "in" | "out" | "inOut" | "steps";
+  /** Interpolates fill/stroke from the dot color to the diamond color when `true`. */
+  color: boolean;
+  /** Interpolates shape scale from `sizeFrom` to `1` when `true`. */
+  sizeRamp: boolean;
+  sizeFrom: number;
+  /** Morphs dots into diamonds across the field (used only by the `morph` pattern). */
+  shape: boolean;
+  /** `split` outlines dots and fills diamonds; `grow` transitions from outline to solid fill. */
+  fill: "solid" | "outline" | "split" | "grow";
+  /** Stroke width when drawing outlined shapes. */
+  stroke: number;
+  /** Named background and foreground color palette defined in `devtools/patterns/playground.ts`. */
+  ground: "white" | "tint" | "brand" | "deep";
+  /** Overall opacity of the pattern shapes (`0..1`); the background stays opaque. */
+  opacity: number;
+}
 
 /**
  * Usage tiers separating subtle in-app background textures (`ui`) from expressive external brand graphics (`brand`).
@@ -562,11 +589,20 @@ const PATTERN_USE_RULES: Record<PatternUse, Omit<PatternUseGuide, "use">> = {
     why: "Outlined dots and solid diamonds stay light on white and print well.",
   },
   signIn: {
-    fade: SIGN_IN_PATTERN.fade,
+    fade: SIGN_IN_BACKDROP.fade,
     ground: false,
     name: "Sign-in page",
-    pattern: SIGN_IN_PATTERN.kind,
-    preset: SIGN_IN_PATTERN.settings,
+    pattern: "checker",
+    preset: {
+      ...PRESET_BASE,
+      cell: SIGN_IN_BACKDROP.cell,
+      density: SIGN_IN_BACKDROP.density,
+      direction: "radial",
+      opacity: SIGN_IN_BACKDROP.opacity,
+      scale: SIGN_IN_BACKDROP.scale,
+      sizeFrom: SIGN_IN_BACKDROP.sizeFrom,
+      sizeRamp: true,
+    },
     tier: "ui",
     where:
       "Top-right corner of every account page built with `AuthShell` (sign in, register, forgot password, reset password, and status pages), fading out toward the logo and title with no motion.",
@@ -642,7 +678,7 @@ export const PATTERN_RULES: BrandRule[] = [
     title: "Shapes",
   },
   {
-    rule: "Render in-app patterns with `BrandPattern` and the generator in `src/components/BrandPattern/brand-pattern.ts` instead of committing SVG files under `src/assets/`. Define each app preset as a constant in `brand-pattern.ts` and reference it here (SPZ-100).",
+    rule: "Render in-app backdrops with `BrandBackdrop` and `src/components/BrandBackdrop/brand-backdrop.ts` instead of committing SVG files under `src/assets/`. Define each app preset as a constant in `brand-backdrop.ts` and reference it here (SPZ-100).",
     title: "In the app",
   },
   {

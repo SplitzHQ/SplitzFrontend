@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { computed } from "vue";
 
-import { SIGN_IN_PATTERN } from "@/components/BrandPattern/brand-pattern";
-import BrandPattern from "@/components/BrandPattern/BrandPattern.vue";
+import { SIGN_IN_BACKDROP } from "@/components/BrandBackdrop/brand-backdrop";
+import BrandBackdrop from "@/components/BrandBackdrop/BrandBackdrop.vue";
 import BrandTapGlyph from "@/components/BrandWordmark/BrandTapGlyph.vue";
 import { useKeyboardFreeHeight } from "@/libs/use-keyboard-free-height";
 
@@ -47,8 +47,8 @@ const keyboardFreeHeight = useKeyboardFreeHeight();
     class="relative isolate flex min-h-dvh flex-col overflow-hidden bg-base-bg-primary"
     :style="keyboardFreeHeight === undefined ? undefined : { minHeight: `${keyboardFreeHeight}px` }"
   >
-    <!-- Decorative corner pattern behind the page content, fading out toward the logo and title. -->
-    <BrandPattern :pattern="SIGN_IN_PATTERN" class="absolute top-0 right-0 -z-10 h-1/3 w-1/2" />
+    <!-- Decorative corner backdrop behind the page content, fading out toward the logo and title. -->
+    <BrandBackdrop :config="SIGN_IN_BACKDROP" class="absolute top-0 right-0 -z-10 h-1/3 w-1/2" />
     <!-- Fill the viewport on mobile; on `sm+` screens, center a phone-sized column instead of stretching edge to edge. -->
     <div
       class="mx-auto flex w-full max-w-md flex-1 flex-col gap-5 pt-safe-10 px-safe-5 pb-safe-6 sm:my-auto sm:min-h-176 sm:flex-none"

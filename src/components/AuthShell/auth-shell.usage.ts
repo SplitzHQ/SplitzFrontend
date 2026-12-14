@@ -92,8 +92,8 @@ export const LAYOUT_RULES: UsageRule[] = [
     title: "Wide screen",
   },
   {
-    rule: "AuthShell renders `SIGN_IN_PATTERN` in the top-right corner behind the content on every account page. Do not add a second pattern to an account page. Chosen in prototype `2026-11-06-sign-in-pattern` (SPZ-100).",
-    title: "Brand pattern",
+    rule: "AuthShell renders `SIGN_IN_BACKDROP` in the top-right corner behind the content on every account page. Do not add a second backdrop to an account page. Chosen in prototype `2026-11-06-sign-in-pattern` (SPZ-100).",
+    title: "Brand backdrop",
   },
 ];
 
@@ -121,8 +121,8 @@ export const ACCESSIBILITY_NOTES: AccessibilityNote[] = [
     title: "Status icon",
   },
   {
-    text: 'The corner brand pattern is decorative and static, with `aria-hidden="true"` and `pointer-events: none`.',
-    title: "Brand pattern",
+    text: 'The corner brand backdrop is decorative and static, with `aria-hidden="true"` and `pointer-events: none`.',
+    title: "Brand backdrop",
   },
 ];
 
