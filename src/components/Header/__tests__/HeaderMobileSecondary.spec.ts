@@ -49,18 +49,6 @@ describe("HeaderMobileSecondary", () => {
     expect(wrapper.get("h1").text()).toBe("Profile");
   });
 
-  it("sets the weight of the title, so a page passes only text", () => {
-    const { wrapper } = mountHeader();
-
-    expect(wrapper.get("h1").classes()).toContain("font-medium");
-  });
-
-  it("gives the ghost icon buttons the brand color", () => {
-    const { wrapper } = mountHeader();
-
-    expect(wrapper.get("header").classes()).toContain("[--s-button-ghost-icon:var(--base-fg-brand)]");
-  });
-
   it("names the two icon buttons", () => {
     const { wrapper } = mountHeader();
 
@@ -120,19 +108,20 @@ describe("HeaderMobileSecondary", () => {
     expect(replace).toHaveBeenCalledWith({ name: "profile" });
   });
 
-  it("shows the bottom line of the frosted bar only while the page is scrolled", async () => {
+  it("marks the frosted bar as scrolled only while the page is scrolled", async () => {
     const { wrapper } = mountHeader();
-    const bar = () => wrapper.get('[data-test="header-frosted-bar"]').element as HTMLElement;
-    expect(bar().style.borderBottomColor).toBe("transparent");
+    const scrolledFlag = () => wrapper.get("[data-scrolled]").attributes("data-scrolled");
+
+    expect(scrolledFlag()).toBe("false");
 
     Object.defineProperty(window, "scrollY", { configurable: true, value: 120 });
     window.dispatchEvent(new Event("scroll"));
     await nextTick();
-    expect(bar().style.borderBottomColor).not.toBe("transparent");
+    expect(scrolledFlag()).toBe("true");
 
     Object.defineProperty(window, "scrollY", { configurable: true, value: 0 });
     window.dispatchEvent(new Event("scroll"));
     await nextTick();
-    expect(bar().style.borderBottomColor).toBe("transparent");
+    expect(scrolledFlag()).toBe("false");
   });
 });

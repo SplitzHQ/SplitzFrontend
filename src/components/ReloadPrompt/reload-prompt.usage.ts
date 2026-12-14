@@ -21,11 +21,11 @@ export const BEHAVIOR_NOTES: UsageRule[] = [
     title: "New version",
   },
   {
-    rule: "The toast is at the bottom center on every page. At the top it covers the page title. It can cover a bottom bar or the round add button. This is accepted, because the user clears it with Update or the close button.",
+    rule: "The toast appears at the bottom center on every page so it does not cover the page title. It can sit over a bottom bar or the round add button until the user taps Update or closes it.",
     title: "Position",
   },
   {
-    rule: "The close button or a swipe hides the prompt for the rest of the session. The new version still waits, and the prompt shows again at the next app start. A tap on Update loads the new version.",
+    rule: "Closing the prompt with the X button or a swipe hides it for the rest of the session. The new version stays waiting, and the prompt appears again on the next app start. Tapping Update loads the new version right away.",
     title: "After close",
   },
   {

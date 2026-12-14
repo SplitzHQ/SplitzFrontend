@@ -1,19 +1,20 @@
 <script setup lang="ts">
 /**
- * The small icon at the top of a result page of AuthShell. The rules are in `auth-shell.usage.ts`.
- * The default slot holds one icon. The icon is decorative, so the title of the page must give the result.
+ * Small status icon shown at the top of an `AuthShell` result page. Usage rules live in `auth-shell.usage.ts`.
+ * Pass one icon in the default slot. Because the icon is decorative (`aria-hidden`), the page title must give the result.
  */
 export interface AuthStatusIconProps {
   /**
-   * The color of the icon and its circle. `pending` has no circle and a quiet color, for a spinner while the page waits
-   * for a result. It keeps the size of the circle, so the title does not move when the result arrives.
+   * Color theme for the icon and its background circle.
+   * `pending` omits the circle and uses a muted color for a loading spinner while keeping the same box size,
+   * so the title below does not shift once the result arrives.
    */
   tone: "pending" | "success" | "warning" | "error";
 }
 
 const { tone } = defineProps<AuthStatusIconProps>();
 
-// Full class strings keep Tailwind's scanner happy. The tokens change with the theme.
+// Write full Tailwind class strings so the CSS scanner picks them up.
 const TONE_CLASSES: Record<AuthStatusIconProps["tone"], string> = {
   error: "bg-util-color-error-50 text-util-color-error-600",
   pending: "text-base-text-tertiary",

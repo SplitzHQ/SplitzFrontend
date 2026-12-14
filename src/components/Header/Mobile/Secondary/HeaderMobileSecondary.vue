@@ -6,6 +6,7 @@ import type { RouteLocationRaw } from "vue-router";
 
 import SIconButton from "@/components/SButton/SIconButton.vue";
 import { frostedBarStyle } from "@/libs/frosted-bar";
+import { getPageScrollState } from "@/libs/page-transition";
 import { useRouterHistoryStore } from "@/stores/routing-history";
 
 /**
@@ -34,51 +35,49 @@ const close = () => {
   routerHistoryStore.restoreSnapshot({ fallback });
 };
 
-const header = useTemplateRef<HTMLElement>("header");
-/** True while page content is under the header. The bottom line of the frosted bar then shows. */
-const scrolled = shallowRef(false);
+const headerElement = useTemplateRef<HTMLElement>("headerElement");
+/** True while page content sits scrolled under the header, revealing the bottom divider. */
+const isScrolled = shallowRef(false);
 
 /**
- * Reads the scroll position of the page. Usually the window scrolls. A box that holds the header can scroll in its
- * place: the page during a page change (see `src/libs/page-transition.ts`), or the phone of a prototype. A scroll in
- * another box, for example a list in a sheet, does not change the value.
+ * Updates `isScrolled` from the active page scroll container.
+ * Handles window scrolling, pinned `.page` layers during route transitions, and custom scroll
+ * containers wrapping the header (while ignoring unrelated inner scroll areas such as sheets).
  */
-function readScroll(event?: Event): void {
+function syncScrollState(event?: Event): void {
   const target = event?.target;
-  const holdsHeader = target instanceof Element && header.value !== null && target.contains(header.value);
-  scrolled.value = (holdsHeader ? target.scrollTop : window.scrollY) > 0;
+  if (target instanceof Element && headerElement.value !== null && target.contains(headerElement.value)) {
+    isScrolled.value = target.scrollTop > 0;
+    return;
+  }
+  isScrolled.value = getPageScrollState(headerElement.value).scrollTop > 0;
 }
 
-// A scroll event does not bubble, so the capture phase on the window gets the scroll of each box.
-useEventListener(window, "scroll", readScroll, { capture: true, passive: true });
-onMounted(() => readScroll());
+// Capture phase catches scroll events from pinned `.page` containers and nested preview frames (scroll does not bubble).
+useEventListener(window, "scroll", syncScrollState, { capture: true, passive: true });
+onMounted(() => syncScrollState());
 
-/** The page color behind a secondary page. */
-const barStyle = computed(() => frostedBarStyle({ color: "var(--base-bg-primary)", edge: scrolled.value }));
+const barStyle = computed(() => frostedBarStyle({ color: "var(--base-bg-primary)", edge: isScrolled.value }));
 </script>
 
 <template>
-  <!-- The custom property gives each ghost icon button in the header, also in the `right` slot, the brand color. -->
-  <header
-    ref="header"
-    class="sticky top-0 z-sticky flex items-center gap-2.5 px-4 pt-safe-4 pb-4 [--s-button-ghost-icon:var(--base-fg-brand)]"
-  >
-    <!-- The frosted bar. The sticky header with its z-index keeps this layer behind its content. -->
+  <header ref="headerElement" class="sticky top-0 z-sticky flex items-center gap-2.5 px-4 pt-safe-4 pb-4">
+    <!-- Frosted backdrop layer positioned behind header controls inside the sticky stacking context. -->
     <span
       aria-hidden="true"
       class="pointer-events-none absolute inset-0 -z-10 border-b transition-[border-color] duration-state ease-standard"
       :style="barStyle"
-      data-test="header-frosted-bar"
+      :data-scrolled="isScrolled ? 'true' : 'false'"
     />
     <SIconButton v-if="enableBackButton" variant="ghost" size="md" :aria-label="$t('header-back')" @click="goBack">
-      <PhArrowLeft />
+      <PhArrowLeft class="text-base-fg-brand" />
     </SIconButton>
     <!-- This box keeps its width while a page loads its title. `empty:hidden` removes the empty heading for that time. -->
     <div class="min-w-0 grow">
       <h1 class="text-base font-medium wrap-break-word text-base-text-primary empty:hidden"><slot /></h1>
     </div>
     <SIconButton v-if="enableCloseButton" variant="ghost" size="md" :aria-label="$t('header-close')" @click="close">
-      <PhX />
+      <PhX class="text-base-fg-brand" />
     </SIconButton>
     <slot name="right" />
   </header>

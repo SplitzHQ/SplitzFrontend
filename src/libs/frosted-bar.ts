@@ -1,49 +1,51 @@
 import type { CSSProperties } from "vue";
 
 /**
- * The look of a frosted top bar: the home header and `HeaderMobileSecondary`. The page shows through the bar with a
- * blur. The status bar area has the full color, so no content shows behind the time and the battery. Under the status
- * bar, the color fades to the frosted color. A faint bottom line shows while content is under the bar.
+ * Shared style helpers for frosted top bars (`HomeHeader` and `HeaderMobileSecondary`).
+ * Content scrolls behind a translucent blurred bar. The status-bar inset stays opaque so page
+ * content never shows behind system icons, then fades into the frosted tint below it. A faint
+ * bottom divider appears while content sits underneath the bar.
  */
 
-/** The opacity of the frosted color, in percent. */
-const GLASS_ALPHA = 69;
-/** The blur behind the bar, in pixels. */
-const GLASS_BLUR_PX = 18;
-/** The strength of the bottom line, in percent of `--base-border-quaternary`. */
-const GLASS_LINE = 50;
-/** Under the status bar, the length of the fade from the full color to the frosted color, in pixels. */
-const TOP_FADE_PX = 24;
+/** Background opacity of the frosted surface, as a percentage. */
+const FROSTED_BG_OPACITY_PERCENT = 69;
+/** Backdrop blur radius behind the bar, in pixels. */
+const FROSTED_BLUR_PX = 18;
+/** Bottom divider opacity as a percentage of `--base-border-quaternary`. */
+const BOTTOM_DIVIDER_OPACITY_PERCENT = 50;
+/** Vertical distance over which the opaque status-bar region blends into the frosted surface, in pixels. */
+const STATUS_BAR_FADE_HEIGHT_PX = 24;
 
-/** Returns the frosted form of a color, for example `var(--base-bg-primary)`. */
+/** Returns the translucent frosted form of a CSS color, such as `var(--base-bg-primary)`. */
 export function frostedColor(color: string): string {
-  return `color-mix(in oklch, ${color} ${GLASS_ALPHA}%, transparent)`;
+  return `color-mix(in oklab, ${color} ${FROSTED_BG_OPACITY_PERCENT}%, transparent)`;
 }
 
-/** The input of `frostedBarStyle`. */
+/** Input options for `frostedBarStyle`. */
 export interface FrostedBarOptions {
-  /** The full color of the bar. It must be the color of the page under the bar. */
+  /** Opaque surface color matching the page background beneath the bar. */
   color: string;
-  /** True while content is under the bar. The bottom line then shows. */
+  /** Shows the faint bottom divider when `true` (content is scrolled under the bar). */
   edge: boolean;
   /**
-   * The distance from the top of the layer to the top of the screen, as a CSS length expression. A layer that starts
-   * above the screen sets it, so the fade still starts under the status bar.
+   * Distance from the top of the backdrop layer to the top of the viewport, as a CSS length expression.
+   * Set this when the layer starts above the viewport so the status-bar fade still begins under `--safe-area-top`.
    */
   screenTop?: string;
 }
 
-/** Returns the style of the layer behind the content of a frosted bar. The layer needs a bottom border of 1px. */
+/** Returns inline styles for the backdrop layer of a frosted bar. The element itself supplies the 1px bottom border. */
 export function frostedBarStyle({ color, edge, screenTop = "0px" }: FrostedBarOptions): CSSProperties {
   const fadeStart = `calc(${screenTop} + var(--safe-area-top, 0px))`;
-  const fadeEnd = `calc(${screenTop} + var(--safe-area-top, 0px) + ${TOP_FADE_PX}px)`;
+  const fadeEnd = `calc(${screenTop} + var(--safe-area-top, 0px) + ${STATUS_BAR_FADE_HEIGHT_PX}px)`;
+
   return {
-    WebkitBackdropFilter: `blur(${GLASS_BLUR_PX}px)`,
-    backdropFilter: `blur(${GLASS_BLUR_PX}px)`,
+    WebkitBackdropFilter: `blur(${FROSTED_BLUR_PX}px)`,
+    backdropFilter: `blur(${FROSTED_BLUR_PX}px)`,
     backgroundColor: frostedColor(color),
     backgroundImage: `linear-gradient(to bottom, ${color} 0, ${color} ${fadeStart}, transparent ${fadeEnd})`,
     borderBottomColor: edge
-      ? `color-mix(in oklch, var(--base-border-quaternary) ${GLASS_LINE}%, transparent)`
+      ? `color-mix(in oklab, var(--base-border-quaternary) ${BOTTOM_DIVIDER_OPACITY_PERCENT}%, transparent)`
       : "transparent",
   };
 }

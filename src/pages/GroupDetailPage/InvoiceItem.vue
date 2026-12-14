@@ -32,7 +32,6 @@ const isSettled = props.invoice.status === InvoiceStatus.Settled;
     >
       <PhFileText class="icon-7" :class="isSettled ? 'text-util-color-success-600' : 'text-util-color-yellow-600'" />
     </div>
-    <!-- SPZ-105 removes this row, so it keeps its own markup and takes only the text levels of a list row. -->
     <div class="flex min-w-0 flex-1 flex-col gap-0.5">
       <p :class="['truncate', LIST_ROW_TEXT.title]">
         {{ invoice.name || $t("group-detail-invoice-unnamed") }}

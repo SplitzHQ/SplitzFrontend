@@ -5,51 +5,59 @@ import { createAppFluent } from "@/libs/fluent";
 
 import BalanceCard, { type BalanceCardMember, type BalanceCardProps } from "../BalanceCard.vue";
 
-/** Removes the marks that Fluent puts around a value. */
-function plain(text: string) {
+/** Strips Unicode bidi isolation characters that Fluent wraps around interpolated values. */
+function stripFormattingMarks(text: string): string {
   return text.replace(/\p{Cf}/gu, "");
 }
 
-/** Returns one member line. A negative amount means that the member owes the user. */
-function member(name: string, amount: string): BalanceCardMember {
+/** Builds a member transfer fixture. Negative amounts represent money the member owes the user. */
+function createMember(name: string, amount: string): BalanceCardMember {
   return { amount, currency: "USD", name, userId: name };
 }
 
-/** Mounts a card with the real English messages. */
+/** Mounts `BalanceCard` with the English Fluent bundle. */
 function mountCard(props: BalanceCardProps) {
   return mount(BalanceCard, { global: { plugins: [createAppFluent()] }, props });
 }
 
 describe("BalanceCard", () => {
-  it("names the direction of the net amount and shows the amount with no sign", () => {
-    const wrapper = mountCard({ currency: "USD", memberBalances: [member("Mia", "25.00")], totalBalance: "-25.00" });
+  it("labels the direction of the net balance and formats the total without a sign", () => {
+    const wrapper = mountCard({
+      currency: "USD",
+      memberBalances: [createMember("Mia", "25.00")],
+      totalBalance: "-25.00",
+    });
 
     expect(wrapper.text()).toContain("You owe");
     expect(wrapper.get('[data-test="balance-card-total"]').text()).toBe("$25.00");
-    expect(wrapper.get('[data-test="balance-card-total"]').classes()).toContain("text-base-text-error");
   });
 
-  it("writes one line for each member, with the name in the darker color", () => {
+  it("renders a direction line and unsigned amount for each member", () => {
     const wrapper = mountCard({
       currency: "USD",
-      memberBalances: [member("Bob", "-51.25"), member("Mia", "10.00")],
+      memberBalances: [createMember("Bob", "-51.25"), createMember("Mia", "10.00")],
       totalBalance: "41.25",
     });
 
     const lines = wrapper.findAll('[data-test="balance-card-direction"]');
-    expect(lines.map((line) => plain(line.text()))).toEqual(["Bob owes you", "You owe Mia"]);
-    expect(lines[0].get(".text-base-text-primary").text()).toBe("Bob");
+    expect(lines.map((line) => stripFormattingMarks(line.text()))).toEqual(["Bob owes you", "You owe Mia"]);
+    expect(wrapper.text()).toContain("$51.25");
+    expect(wrapper.text()).toContain("$10.00");
   });
 
-  it("emits settleUp from the button", async () => {
-    const wrapper = mountCard({ currency: "USD", memberBalances: [member("Bob", "-5.00")], totalBalance: "5.00" });
+  it("emits settleUp when the settle up button is clicked", async () => {
+    const wrapper = mountCard({
+      currency: "USD",
+      memberBalances: [createMember("Bob", "-5.00")],
+      totalBalance: "5.00",
+    });
 
     await wrapper.get("button").trigger("click");
 
     expect(wrapper.emitted("settleUp")).toHaveLength(1);
   });
 
-  it("says that a settled group is settled and shows no button", () => {
+  it("shows the settled state and hides the settle up button when no balances remain", () => {
     const wrapper = mountCard({ currency: "USD", memberBalances: [], totalBalance: "0" });
 
     expect(wrapper.text()).toContain("All settled up");

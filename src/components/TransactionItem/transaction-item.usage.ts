@@ -29,10 +29,10 @@ export const COMPONENT_RULES: Record<TransactionItemComponent, UsageRule> = {
   },
 };
 
-/** How to use the content in your own row. The rules of the row itself are in `src/components/ListRow/list-row.usage.ts`. */
+/** How to use the content in your own row. Shared row rules live in `src/components/ListRow/list-row.usage.ts`. */
 export const LAYOUT_RULES: UsageRule[] = [
   {
-    rule: "`TransactionItemContent` uses ListRowContent and has several root elements. Put it in a link or a button with `LIST_ROW_CLASS` from `src/components/ListRow/list-row.ts`. The focus ring, the hover fill and the press follow `list-row.usage.ts`.",
+    rule: "`TransactionItemContent` uses `ListRowContent` and renders as a fragment. Place it inside a link or button with `LIST_ROW_CLASS` from `src/components/ListRow/list-row.ts`. Focus ring, hover fill, and press motion follow `list-row.usage.ts`.",
     title: "The parent is the row",
   },
   {
@@ -52,7 +52,7 @@ export const CONTENT_RULES: UsageRule[] = [
     title: "Second line",
   },
   {
-    rule: "The label and the amount of the current user, at the end of the row. The amount is an AmountChip. The label gives the direction, so the amount has no sign. The block does not show when the user is not in the split or the balance is zero.",
+    rule: "The label and `AmountChip` for the current user at the end of the row. The label gives the direction, so the amount has no sign. The block hides when the user is not in the split or has a zero balance.",
     title: "Balance",
   },
   {
@@ -60,7 +60,7 @@ export const CONTENT_RULES: UsageRule[] = [
     title: "Amount color",
   },
   {
-    rule: "The tile has the size and the radius (`rounded-xl`) of an `sm` Avatar, as `list-row.usage.ts` says for a row that opens a page.",
+    rule: "The tile matches the size and `rounded-xl` radius of an `sm` Avatar, following `list-row.usage.ts` for navigation rows.",
     title: "Tile",
   },
 ];
@@ -80,7 +80,7 @@ export const ACCESSIBILITY_NOTES: AccessibilityNote[] = [
     title: "Focus ring",
   },
   {
-    text: "The hover fill uses the Tailwind `hover:` variant, which applies only on a device that can hover, so a tap on a phone cannot leave a stuck color. Do not write the hover fill in another way. The fill uses the motion tokens and changes at once when the system asks for reduced motion.",
+    text: "Hover background uses Tailwind's `hover:` variant (`@media (hover: hover)`), preventing stuck hover fills after touch taps on mobile. Background transitions follow motion tokens and become instant when reduced motion is enabled.",
     title: "Hover, press and reduced motion",
   },
   {

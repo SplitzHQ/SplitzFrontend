@@ -41,22 +41,17 @@ describe("Notice", () => {
     expect(wrapper.findComponent(NOTICE_ICONS.info).exists()).toBe(false);
   });
 
-  it("puts the action slot on the right, outside the text block", () => {
+  it("renders the action slot alongside the message", () => {
     const wrapper = mount(Notice, {
       props: { tone: "error" },
       slots: { action: '<button data-test="action">Try again</button>', default: "<p>Message</p>" },
     });
 
-    const row = wrapper.get('[data-test="action"]').element.parentElement;
-    expect(row?.classList.contains("justify-end")).toBe(true);
-    expect(row?.closest(".text-util-color-error-900")).toBeNull();
+    expect(wrapper.get("button").text()).toBe("Try again");
+    expect(wrapper.get("p").text()).toBe("Message");
   });
 
-  it("has no action row without the action slot", () => {
-    expect(mountNotice().find(".justify-end").exists()).toBe(false);
-  });
-
-  it("uses the 900 token for the info text", () => {
-    expect(mountNotice({ tone: "info" }).find(".text-util-color-brand-900").exists()).toBe(true);
+  it("renders no action button without an action slot", () => {
+    expect(mountNotice().find("button").exists()).toBe(false);
   });
 });

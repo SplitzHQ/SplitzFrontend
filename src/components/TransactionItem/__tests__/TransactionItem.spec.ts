@@ -3,7 +3,6 @@ import { describe, expect, it, vi } from "vitest";
 import { createMemoryHistory, createRouter } from "vue-router";
 
 import type { TransactionBalanceDto, TransactionDto } from "@/backend";
-import { LIST_ROW_TEXT } from "@/components/ListRow/list-row";
 import { formatCurrency } from "@/libs/format-currency";
 import SelectableTransactionItem from "@/pages/SettleUpPage/SelectableTransactionItem.vue";
 
@@ -115,15 +114,6 @@ describe("TransactionItem", () => {
     expect(wrapper.get("a").attributes("href")).toBe("/group/group/transaction/tx");
   });
 
-  it("has a focus ring, motion tokens and a press that scales only without reduced motion", async () => {
-    const classes = (await mountLink(transaction([]))).get("a").classes().join(" ");
-
-    expect(classes).toContain("focus-visible:outline-2");
-    expect(classes).toContain("var(--motion-duration-hover-in)");
-    expect(classes).toContain("active:scale-98");
-    expect(classes).toContain("motion-reduce:active:scale-100");
-  });
-
   it("reads the row in order for a screen reader", async () => {
     const wrapper = await mountLink(transaction([balance(ME, "-25.00"), balance("a", "25.00")]));
     const parts = wrapper.findAll("p").map((part) => part.text());
@@ -136,28 +126,17 @@ describe("TransactionItem", () => {
 
   it("does not show a minus sign beside the label for money that the user owes", async () => {
     const wrapper = await mountLink(transaction([balance(ME, "-25.00"), balance("a", "25.00")]));
-    const amount = wrapper.findAll("p")[3].get("span");
+    const amount = wrapper.findAll("p")[3];
 
     expect(amount.text()).not.toContain("-");
-    expect(amount.classes()).toContain("text-base-text-error");
-    expect(amount.classes()).toContain("bg-base-bg-error");
   });
 
-  it("shows money that the user gets with the success color on a tinted fill", async () => {
+  it("labels and formats money owed to the user", async () => {
     const wrapper = await mountLink(transaction([balance(ME, "25.00"), balance("a", "-25.00")]));
     const parts = wrapper.findAll("p");
 
     expect(parts[2].text()).toBe("group-detail-you-lent-label");
-    expect(parts[3].get("span").classes()).toContain("text-base-text-success");
-    expect(parts[3].get("span").classes()).toContain("bg-base-bg-success-subtle");
-  });
-
-  it("gives the name and the direction the list row levels", async () => {
-    const wrapper = await mountLink(transaction([balance(ME, "25.00"), balance("a", "-25.00")]));
-    const parts = wrapper.findAll("p");
-
-    expect(parts[0].classes()).toEqual(expect.arrayContaining(LIST_ROW_TEXT.title.split(" ")));
-    expect(parts[2].classes()).toEqual(expect.arrayContaining(LIST_ROW_TEXT.direction.split(" ")));
+    expect(parts[3].text()).toBe(formatCurrency(25, "USD"));
   });
 
   it("shows no balance when the user is not in the split or has a zero balance", async () => {

@@ -2,26 +2,27 @@
 import { formatCurrency } from "@/libs/format-currency";
 
 /**
- * An amount of money on a tinted fill, in green for money that the user gets and in red for money that the user owes.
- * The amount has no sign, because the direction label next to it gives the direction. See `list-row.usage.ts`.
+ * Tinted amount pill for directional money values: green when someone owes the user, red when the user owes money.
+ * Displays an unsigned absolute value because the adjacent direction label states who owes whom.
+ * See `list-row.usage.ts`.
  */
 export interface AmountChipProps {
-  /** `owed`: someone owes the user this money. `owes`: the user owes this money. */
+  /** `owed` for money owed to the user; `owes` for money the user owes. */
   tone: "owed" | "owes";
-  /** The amount. The chip shows its absolute value. Leave it out when the default slot gives the content. */
+  /** Monetary value formatted as an absolute amount. Omit when providing custom slot content. */
   amount?: number | string;
-  /** The ISO 4217 code of the currency. */
+  /** ISO 4217 currency code. */
   currency?: string;
 }
 
 const { tone, amount = 0, currency = "" } = defineProps<AmountChipProps>();
 
 defineSlots<{
-  /** Other content for the amount, for example an amount whose digits roll. */
+  /** Custom amount content, such as an animated rolling number. */
   default?: () => unknown;
 }>();
 
-// Full class strings keep the Tailwind scanner able to find them.
+// Keep full Tailwind class strings static so the scanner extracts them.
 const TONE_CLASS: Record<AmountChipProps["tone"], string> = {
   owed: "bg-base-bg-success-subtle text-base-text-success",
   owes: "bg-base-bg-error text-base-text-error",

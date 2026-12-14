@@ -2,25 +2,25 @@
 import { LIST_ROW_TEXT } from "./list-row";
 
 /**
- * The parts of a list row: the icon or the avatar at the start, the name, the lines under the name and the end of the
- * row. The root is a fragment, so the parent must be the row: a link or a button with `LIST_ROW_CLASS`.
- * See `list-row.usage.ts`.
+ * Inner layout for a list row: leading icon or avatar, primary title, optional subtitle lines, and trailing content.
+ * Renders as a fragment, so the parent element must provide the flex row (such as a link or button with
+ * `LIST_ROW_CLASS`). See `list-row.usage.ts`.
  */
 export interface ListRowContentProps {
-  /** The name of the row. It stays on one line and ends with an ellipsis. */
+  /** Primary row label. Truncates to one line with an ellipsis. */
   title: string;
-  /** One line under the name. Use the `subtitle` slot for other content. */
+  /** Single supporting line under the title. Overridden when the `subtitle` slot is provided. */
   subtitle?: string;
 }
 
 const { title, subtitle } = defineProps<ListRowContentProps>();
 
 defineSlots<{
-  /** The tile or the avatar at the start of the row. `list-row.usage.ts` gives its size. */
+  /** Leading tile or avatar. Sizes are defined in `list-row.usage.ts`. */
   leading?: () => unknown;
-  /** The lines under the name, for example a direction and an `AmountChip`. It replaces the `subtitle` prop. */
+  /** Custom lines under the title, such as a direction label paired with `AmountChip`. Replaces `subtitle`. */
   subtitle?: () => unknown;
-  /** The end of the row, for example a direction above an amount, or a check mark. */
+  /** Trailing content at the end of the row, such as a balance stack or a selection check mark. */
   trailing?: () => unknown;
 }>();
 </script>

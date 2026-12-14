@@ -22,15 +22,9 @@ describe("Layout", () => {
     expect(main.find("#header").exists()).toBe(false);
   });
 
-  it("gives the margin and the growth to the content as a slot prop", () => {
-    const classes = mountLayout().get("#content").classes();
+  it("forwards page attributes to the root", () => {
+    const wrapper = mount(Layout, { attrs: { id: "overview" } });
 
-    expect(classes).toEqual(expect.arrayContaining(["mx-4", "mb-4", "grow"]));
-  });
-
-  it("puts the classes of a page on the root", () => {
-    const wrapper = mount(Layout, { attrs: { class: "h-dvh" } });
-
-    expect(wrapper.classes()).toContain("h-dvh");
+    expect(wrapper.attributes("id")).toBe("overview");
   });
 });

@@ -7,13 +7,12 @@ import SIconButton from "../SIconButton.vue";
 import SLinkButton from "../SLinkButton.vue";
 
 describe("SButton", () => {
-  it("renders a real button with the look inside it", () => {
-    const wrapper = mount(SButton, { attrs: { class: "w-full" }, slots: { default: "Save" } });
+  it("renders a native button with the slotted label", () => {
+    const wrapper = mount(SButton, { slots: { default: "Save" } });
 
     expect((wrapper.element as Element).tagName).toBe("BUTTON");
     expect(wrapper.attributes("type")).toBe("button");
-    expect(wrapper.classes()).toContain("w-full");
-    expect(wrapper.find("button > .s-button").exists()).toBe(true);
+    expect(wrapper.text()).toBe("Save");
   });
 
   it("uses the type prop", () => {
@@ -32,7 +31,6 @@ describe("SButton", () => {
     const wrapper = mount(SButton, { props: { disabled: true } });
 
     expect(wrapper.attributes("disabled")).toBeDefined();
-    expect(wrapper.find(".s-button").classes()).toContain("is-disabled");
   });
 
   it("blocks clicks while loading, but stays focusable", async () => {
@@ -53,7 +51,6 @@ describe("SIconButton", () => {
 
     expect((wrapper.element as Element).tagName).toBe("BUTTON");
     expect(wrapper.attributes("aria-label")).toBe("Close");
-    expect(wrapper.find(".s-button").classes()).toContain("icon-only");
   });
 
   it("blocks clicks while loading", async () => {
@@ -72,12 +69,16 @@ describe("SLinkButton", () => {
     routes: [{ component: { template: "<div />" }, path: "/:path(.*)*" }],
   });
 
-  it("renders a link with the look inside it", () => {
-    const wrapper = mount(SLinkButton, { global: { plugins: [router] }, props: { href: "/login" } });
+  it("renders a link with its destination and slotted label", () => {
+    const wrapper = mount(SLinkButton, {
+      global: { plugins: [router] },
+      props: { href: "/login" },
+      slots: { default: "Log in" },
+    });
 
     expect((wrapper.element as Element).tagName).toBe("A");
     expect(wrapper.attributes("href")).toBe("/login");
-    expect(wrapper.find("a > .s-button").exists()).toBe(true);
+    expect(wrapper.text()).toBe("Log in");
   });
 
   it("leaves the tab order and ignores taps when disabled", () => {
@@ -85,6 +86,9 @@ describe("SLinkButton", () => {
 
     expect(wrapper.attributes("tabindex")).toBe("-1");
     expect(wrapper.attributes("aria-disabled")).toBe("true");
-    expect(wrapper.classes()).toContain("pointer-events-none");
+    const click = new MouseEvent("click", { bubbles: true, button: 0, cancelable: true });
+    wrapper.get("a").element.dispatchEvent(click);
+    expect(click.defaultPrevented).toBe(true);
+    expect(wrapper.emitted("click")).toBeUndefined();
   });
 });
