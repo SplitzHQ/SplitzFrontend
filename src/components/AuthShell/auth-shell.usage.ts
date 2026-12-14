@@ -91,6 +91,10 @@ export const LAYOUT_RULES: UsageRule[] = [
     rule: "From the sm width the column has a fixed minimum height, in the center of the screen. The page has no card.",
     title: "Wide screen",
   },
+  {
+    rule: "AuthShell renders `SIGN_IN_BACKDROP` in the top-right corner behind the content on every account page. Do not add a second backdrop to an account page. Chosen in prototype `2026-11-06-sign-in-pattern` (SPZ-100).",
+    title: "Brand backdrop",
+  },
 ];
 
 /** Accessibility rules that the component follows, written for the people who use it. */
@@ -115,6 +119,10 @@ export const ACCESSIBILITY_NOTES: AccessibilityNote[] = [
   {
     text: "`AuthStatusIcon` is decorative and has `aria-hidden`. The title must give the result.",
     title: "Status icon",
+  },
+  {
+    text: 'The corner brand backdrop is decorative and static, with `aria-hidden="true"` and `pointer-events: none`.',
+    title: "Brand backdrop",
   },
 ];
 

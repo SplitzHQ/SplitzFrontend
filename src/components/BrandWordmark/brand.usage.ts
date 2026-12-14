@@ -4,6 +4,8 @@
  * Agents consult this file via `spz-brand-use`; component-level rules live in `brand-wordmark.usage.ts`.
  * App code never imports this file, keeping rule text out of the production bundle.
  */
+import { SIGN_IN_BACKDROP } from "@/components/BrandBackdrop/brand-backdrop";
+
 import { BRAND_COLOR, LIGHT_COLOR } from "./brand-glyph";
 
 /** Environments where the rules in this file apply. */
@@ -358,7 +360,7 @@ const PATTERN_LOOKS: Record<BrandPattern, Omit<PatternGuide, "pattern">> = {
 export const PATTERN_GUIDE: PatternGuide[] = PATTERNS.map((pattern) => ({ pattern, ...PATTERN_LOOKS[pattern] }));
 
 /**
- * Generator parameters for a brand pattern preset, matching `devtools/patterns/playground.ts` so presets render
+ * Generator parameters for a brand pattern preset, matching `devtools/patterns/brand-pattern.ts` so presets render
  * identically in the Patterns tool (lengths are relative to a 640-unit reference width).
  */
 export interface PatternPreset {
@@ -587,15 +589,24 @@ const PATTERN_USE_RULES: Record<PatternUse, Omit<PatternUseGuide, "use">> = {
     why: "Outlined dots and solid diamonds stay light on white and print well.",
   },
   signIn: {
-    fade: "edges",
+    fade: SIGN_IN_BACKDROP.fade,
     ground: false,
     name: "Sign-in page",
-    pattern: "morph",
-    preset: { ...PRESET_BASE, ease: "out", fill: "outline", opacity: 0.15, shape: true },
+    pattern: "checker",
+    preset: {
+      ...PRESET_BASE,
+      cell: SIGN_IN_BACKDROP.cell,
+      density: SIGN_IN_BACKDROP.density,
+      direction: "radial",
+      opacity: SIGN_IN_BACKDROP.opacity,
+      scale: SIGN_IN_BACKDROP.scale,
+      sizeFrom: SIGN_IN_BACKDROP.sizeFrom,
+      sizeRamp: true,
+    },
     tier: "ui",
     where:
-      "Background of the sign-in screen, keeping shapes along the outer edges while the centered form sits on a clean surface.",
-    why: "Subtle outlines frame the edges without encroaching on the form.",
+      "Top-right corner of every account page built with `AuthShell` (sign in, register, forgot password, reset password, and status pages), fading out toward the logo and title with no motion.",
+    why: "A faint radial checker adds Splitz brand presence while leaving the form on a clean surface. Chosen in prototype `2026-11-06-sign-in-pattern` (SPZ-100).",
   },
   social: {
     fade: "none",
@@ -667,6 +678,10 @@ export const PATTERN_RULES: BrandRule[] = [
     title: "Shapes",
   },
   {
+    rule: "Render in-app backdrops with `BrandBackdrop` and `src/components/BrandBackdrop/brand-backdrop.ts` instead of committing SVG files under `src/assets/`. Define each app preset as a constant in `brand-backdrop.ts` and reference it here (SPZ-100).",
+    title: "In the app",
+  },
+  {
     rule: "Use `ui`-tier presets inside the app and `brand`-tier presets outside the app, following `PATTERN_TIER_GUIDE`. Never apply a `brand` preset inside the app UI.",
     title: "Tiers",
   },
@@ -710,5 +725,4 @@ export const OPEN_QUESTIONS: string[] = [
   "Colorways: should monochrome black or white logos be permitted over photos, store graphics, or print? Currently only `onPage` and `onPlate` are allowed.",
   "Misuse: the eight cases in `MISUSE_GUIDE` are a draft awaiting confirmation or additions.",
   "Pattern motion: may patterns animate on marketing pages or behind settlement confirmation icons? Currently all patterns are static.",
-  "In-app pattern delivery: commit exported SVGs from the Patterns tool under `src/assets/`, or ship a runtime generator component? Currently no app screen renders a pattern.",
 ];

@@ -41,6 +41,11 @@ describe("AuthShell", () => {
     expect(mountShell({ isResultPage: true }).find("header").exists()).toBe(false);
   });
 
+  it("renders the sign-in brand backdrop on both form and result pages", () => {
+    expect(mountShell().findComponent({ name: "BrandBackdrop" }).exists()).toBe(true);
+    expect(mountShell({ isResultPage: true }).findComponent({ name: "BrandBackdrop" }).exists()).toBe(true);
+  });
+
   it("shows the highlighted part of the subtitle in its own element, with the spaces of the text", () => {
     const wrapper = mountShell({ highlight: "a@b.co", subtitle: "We sent a link to a@b.co. Open it." });
 

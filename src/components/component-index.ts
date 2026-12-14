@@ -36,6 +36,12 @@ export const COMPONENT_INDEX: ComponentEntry[] = [
     use: "Progressive backdrop blur over scrolling content beneath fixed chrome. Mounted internally by `Sheet` and `BottomAction` rather than directly on pages.",
   },
   {
+    components: ["BrandBackdrop"],
+    folder: "BrandBackdrop",
+    usage: "src/components/BrandBackdrop/brand-backdrop.usage.ts",
+    use: "Subtle decorative backdrop of glyph dots and diamonds rendered behind screen content, such as the top-right corner of account pages. Placement and preset rules live in `src/components/BrandWordmark/brand.usage.ts`.",
+  },
+  {
     components: ["BrandWordmark", "BrandHomeLogo", "BrandTapWordmark", "BrandTapGlyph", "BrandOpeningOverlay"],
     folder: "BrandWordmark",
     usage: "src/components/BrandWordmark/brand-wordmark.usage.ts",
