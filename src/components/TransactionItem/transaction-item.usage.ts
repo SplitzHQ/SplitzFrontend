@@ -29,31 +29,15 @@ export const COMPONENT_RULES: Record<TransactionItemComponent, UsageRule> = {
   },
 };
 
-/** How to use the content in your own row. */
+/** How to use the content in your own row. Shared row rules live in `src/components/ListRow/list-row.usage.ts`. */
 export const LAYOUT_RULES: UsageRule[] = [
   {
-    rule: "`TransactionItemContent` has several root elements and no flex row of its own. Put it in an element with `TRANSACTION_ROW_CLASS` from `transaction-row.ts`.",
+    rule: "`TransactionItemContent` uses `ListRowContent` and renders as a fragment. Place it inside a link or button with `LIST_ROW_CLASS` from `src/components/ListRow/list-row.ts`. Focus ring, hover fill, and press motion follow `list-row.usage.ts`.",
     title: "The parent is the row",
   },
   {
-    rule: "The default slot goes at the end of the row, after the balance. SelectableTransactionItem puts a 24px check mark there.",
+    rule: "The default slot goes at the end of the row, after the balance. SelectableTransactionItem puts a check mark there.",
     title: "Slot",
-  },
-  {
-    rule: "`TRANSACTION_ROW_CLASS` has the focus ring but not its offset. Add `focus-visible:outline-offset-2` when the screen has side padding around the row. Add `focus-visible:-outline-offset-2` when the row touches the edge of a scroll area, because that area cuts an outer ring.",
-    title: "Focus ring",
-  },
-  {
-    rule: "`TRANSACTION_ROW_CLASS` uses `-mx-2 px-2` so its hover and pressed fill (`comp-row-bg-hover` / `comp-row-bg-pressed`, one step lighter than `base-bg-hover`) extends 8px past the content on each side without shifting alignment, and scales to 98% on press unless reduced motion is active. Parent containers must leave 8px of horizontal room (add `-mx-2 px-2` on clipping scroll containers), and rows must sit in a block or flex-column parent without `w-full` so both negative margins take effect.",
-    title: "Hover and pressed fill",
-  },
-  {
-    rule: "Group rows and the Create group row on `HomePage` use their own local copy (`GROUP_ROW_CLASS` in `HomeGroupList.vue`) with matching hover and press feedback instead of importing `TRANSACTION_ROW_CLASS`.",
-    title: "Other rows",
-  },
-  {
-    rule: "Put a date label or a section title above a group of rows, with `flex flex-col gap-1`. TransactionList and InvoiceDetailPage do this.",
-    title: "Groups",
   },
 ];
 
@@ -68,7 +52,7 @@ export const CONTENT_RULES: UsageRule[] = [
     title: "Second line",
   },
   {
-    rule: "The label and the amount of the current user. The label gives the direction, so the amount has no sign. The block does not show when the user is not in the split or the balance is zero.",
+    rule: "The label and `AmountChip` for the current user at the end of the row. The label gives the direction, so the amount has no sign. The block hides when the user is not in the split or has a zero balance.",
     title: "Balance",
   },
   {
@@ -76,7 +60,7 @@ export const CONTENT_RULES: UsageRule[] = [
     title: "Amount color",
   },
   {
-    rule: "The tile is 48px with a 12px radius (`rounded-xl`). A 48px Avatar has the same radius.",
+    rule: "The tile matches the size and `rounded-xl` radius of an `sm` Avatar, following `list-row.usage.ts` for navigation rows.",
     title: "Tile",
   },
 ];

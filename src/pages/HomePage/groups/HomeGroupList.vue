@@ -1,9 +1,11 @@
 <script setup lang="ts">
 import { PhUsers } from "@phosphor-icons/vue";
 import { useFluent } from "fluent-vue";
+import { twMerge } from "tailwind-merge";
 import { useTemplateRef, watch, type ComponentPublicInstance } from "vue";
 import { RouterLink } from "vue-router";
 
+import { LIST_ROW_CLASS } from "@/components/ListRow/list-row";
 import type { HomeGroupSummary } from "@/pages/HomePage/balances";
 
 import HomeGroupRow from "./HomeGroupRow.vue";
@@ -24,18 +26,8 @@ const emit = defineEmits<{
 
 const { $t } = useFluent();
 
-/**
- * Tailwind classes for interactive group rows on `HomePage`, with `py-3` padding matching `HomeGroupsSkeleton`.
- * Uses negative horizontal margins (`-mx-2 px-2`) so hover and pressed backgrounds extend 8px past aligned content.
- */
-const GROUP_ROW_CLASS = [
-  "-mx-2 flex items-center gap-3 rounded-2xl px-2 py-3 touch-manipulation",
-  "[transition:background-color_var(--motion-duration-hover-in)_var(--motion-easing-standard),scale_var(--motion-duration-sheet)_var(--motion-easing-sheet)]",
-  "active:[transition:background-color_var(--motion-duration-hover-in)_var(--motion-easing-standard),scale_var(--motion-duration-container)_var(--motion-easing-standard)]",
-  "hover:bg-comp-row-bg-hover active:bg-comp-row-bg-pressed active:scale-98",
-  "motion-reduce:active:scale-100 [:root[data-reduce-motion]_&]:active:scale-100",
-  "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-base-border-brand-solid",
-].join(" ");
+/** Shared interactive list row with taller vertical padding (`py-3`) to match `HomeGroupsSkeleton`. */
+const GROUP_ROW_CLASS = twMerge(LIST_ROW_CLASS, "py-3 focus-visible:outline-offset-2");
 
 const groupList = useTemplateRef<ComponentPublicInstance>("groupList");
 /** Pre-update `offsetTop` per `groupId` so simultaneously leaving rows stay pinned instead of collapsing to `top: 0`. */

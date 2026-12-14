@@ -52,6 +52,18 @@ export const BUTTON_RULES: UsageRule[] = [
   },
 ];
 
+/** Visual surface and divider behavior of the header. */
+export const LOOK_RULES: UsageRule[] = [
+  {
+    rule: "Renders as a frosted top bar matching the home header. Scrolling content blurs behind the bar while the status-bar inset stays opaque and fades into the frosted surface below it. Shared values live in `frostedBarStyle` (`@/libs/frosted-bar`).",
+    title: "Frosted bar",
+  },
+  {
+    rule: "Displays a faint bottom divider while content is scrolled beneath the header and hides it at the top of the page. Do not add a separate background fill or border on callers.",
+    title: "Bottom line",
+  },
+];
+
 /** How to write the title. */
 export const TITLE_RULES: UsageRule[] = [
   {
@@ -75,7 +87,7 @@ export const TITLE_RULES: UsageRule[] = [
     title: "Content",
   },
   {
-    rule: 'Set `aria-hidden="true"` on an avatar in the title. Its alt text gives member names, and the h1 then reads as a list of names.',
+    rule: 'Use the `title` size for an avatar in the title, and set `aria-hidden="true"` on it. Its alt text gives member names, and the h1 then reads as a list of names.',
     title: "Avatar in the title",
   },
 ];

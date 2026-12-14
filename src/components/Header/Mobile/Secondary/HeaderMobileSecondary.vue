@@ -1,8 +1,12 @@
 <script setup lang="ts">
 import { PhArrowLeft, PhX } from "@phosphor-icons/vue";
+import { useEventListener } from "@vueuse/core";
+import { computed, onMounted, shallowRef, useTemplateRef } from "vue";
 import type { RouteLocationRaw } from "vue-router";
 
 import SIconButton from "@/components/SButton/SIconButton.vue";
+import { frostedBarStyle } from "@/libs/frosted-bar";
+import { getPageScrollState } from "@/libs/page-transition";
 import { useRouterHistoryStore } from "@/stores/routing-history";
 
 /**
@@ -30,10 +34,41 @@ const goBack = () => {
 const close = () => {
   routerHistoryStore.restoreSnapshot({ fallback });
 };
+
+const headerElement = useTemplateRef<HTMLElement>("headerElement");
+/** True while page content sits scrolled under the header, revealing the bottom divider. */
+const isScrolled = shallowRef(false);
+
+/**
+ * Updates `isScrolled` from the active page scroll container.
+ * Handles window scrolling, pinned `.page` layers during route transitions, and custom scroll
+ * containers wrapping the header (while ignoring unrelated inner scroll areas such as sheets).
+ */
+function syncScrollState(event?: Event): void {
+  const target = event?.target;
+  if (target instanceof Element && headerElement.value !== null && target.contains(headerElement.value)) {
+    isScrolled.value = target.scrollTop > 0;
+    return;
+  }
+  isScrolled.value = getPageScrollState(headerElement.value).scrollTop > 0;
+}
+
+// Capture phase catches scroll events from pinned `.page` containers and nested preview frames (scroll does not bubble).
+useEventListener(window, "scroll", syncScrollState, { capture: true, passive: true });
+onMounted(() => syncScrollState());
+
+const barStyle = computed(() => frostedBarStyle({ color: "var(--base-bg-primary)", edge: isScrolled.value }));
 </script>
 
 <template>
-  <header class="sticky top-0 z-sticky flex items-center gap-2.5 bg-base-bg-primary px-4 pt-safe-4 pb-4">
+  <header ref="headerElement" class="sticky top-0 z-sticky flex items-center gap-2.5 px-4 pt-safe-4 pb-4">
+    <!-- Frosted backdrop layer positioned behind header controls inside the sticky stacking context. -->
+    <span
+      aria-hidden="true"
+      class="pointer-events-none absolute inset-0 -z-10 border-b transition-[border-color] duration-state ease-standard"
+      :style="barStyle"
+      :data-scrolled="isScrolled ? 'true' : 'false'"
+    />
     <SIconButton v-if="enableBackButton" variant="ghost" size="md" :aria-label="$t('header-back')" @click="goBack">
       <PhArrowLeft class="text-base-fg-brand" />
     </SIconButton>

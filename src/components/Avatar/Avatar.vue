@@ -21,8 +21,11 @@ interface Image {
 export interface AvatarProps {
   /** One picture shows at full size. Several pictures show as a grid. The grid shows the first four. */
   images: Image[];
-  /** See `SIZE_GUIDE` in `avatar.usage.ts` for when to use each size. `header` is only for the home header. */
-  size: "xxs" | "xs" | "sm" | "lg" | "header";
+  /**
+   * See `SIZE_GUIDE` in `avatar.usage.ts` for when to use each size.
+   * `header` is reserved for the home header, and `title` is for secondary page titles.
+   */
+  size: "xxs" | "title" | "xs" | "sm" | "lg" | "header";
 }
 
 /** The grid has room for this number of pictures. Callers can pass all the members of a group. */
@@ -63,6 +66,12 @@ const SIZE_CLASSES: Record<AvatarProps["size"], SizeClasses> = {
     groupFrame: "size-12 rounded-05xl [--pair-shift:--spacing(0.25)]",
     multiple: "size-5 rounded-[--spacing(1.75)] icon-2.5",
     single: "size-12 rounded-xl icon-5.5",
+  },
+  title: {
+    frame: "size-8 rounded-lg",
+    groupFrame: "size-8 rounded-[--spacing(1.75)] [--pair-shift:--spacing(0.125)]",
+    multiple: "size-3 rounded-sm icon-2",
+    single: "size-8 rounded-lg icon-3.5",
   },
   xs: {
     frame: "size-10 rounded-05xl",

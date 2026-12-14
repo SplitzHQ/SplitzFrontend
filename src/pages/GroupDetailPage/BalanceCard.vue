@@ -1,51 +1,90 @@
 <script setup lang="ts">
 import { useFluent } from "fluent-vue";
+import { computed } from "vue";
 
 import type { GroupMemberTransferDto } from "@/backend";
+import Avatar from "@/components/Avatar/Avatar.vue";
+import AmountChip from "@/components/ListRow/AmountChip.vue";
+import { LIST_ROW_TEXT } from "@/components/ListRow/list-row";
 import SButton from "@/components/SButton/SButton.vue";
 import { formatCurrency } from "@/libs/format-currency";
 
-/** Net balance and suggested payments for one currency. */
+/** Member balance line paired with the member's optional avatar photo. */
+export interface BalanceCardMember extends GroupMemberTransferDto {
+  /** Member photo path, omitted when the member has no uploaded photo. */
+  photo?: string | null;
+}
+
+/** Net balance and per-member breakdown for a single currency. */
 export interface BalanceCardProps {
   totalBalance: string;
   currency: string;
-  memberBalances: GroupMemberTransferDto[];
+  memberBalances: BalanceCardMember[];
 }
 
 const { totalBalance, currency, memberBalances } = defineProps<BalanceCardProps>();
 const emit = defineEmits<{ settleUp: [] }>();
 
 const { $t } = useFluent();
+
+const total = computed(() => Number(totalBalance));
+const isSettled = computed(() => memberBalances.length === 0);
+
+/** Direction heading above the total so the numeric value renders without a leading sign. */
+const totalLabel = computed(() => {
+  if (isSettled.value) return $t("group-detail-all-settled");
+  if (total.value === 0) return $t("group-detail-total-balance");
+  return total.value < 0 ? $t("group-detail-you-owe-label") : $t("group-detail-you-lent-label");
+});
+
+const totalColor = computed(() => {
+  if (total.value === 0) return "text-base-text-primary";
+  return total.value < 0 ? "text-base-text-error" : "text-base-text-success";
+});
+
+/** Negative transfer amounts represent money the member owes the current user. */
+const owesYou = (member: BalanceCardMember) => Number(member.amount) < 0;
 </script>
 
 <template>
-  <div class="flex flex-col gap-3 rounded-2xl bg-core-alpha-brand-5 px-4 py-3">
+  <div class="flex flex-col gap-4 rounded-2xl bg-core-alpha-brand-5 p-4" data-test="balance-card">
     <div class="flex items-center gap-3">
-      <div class="flex flex-1 flex-col">
-        <p class="text-sm text-base-text-quaternary">{{ $t("group-detail-total-balance") }}</p>
-        <p
-          class="text-display-lg font-medium"
-          :class="Number(totalBalance) >= 0 ? 'text-base-text-success' : 'text-base-text-error'"
-        >
-          {{ formatCurrency(totalBalance, currency, false) }}
+      <div class="flex min-w-0 flex-1 flex-col">
+        <p class="text-sm text-base-text-quaternary">{{ totalLabel }}</p>
+        <p class="text-display-lg font-medium wrap-break-word" :class="totalColor" data-test="balance-card-total">
+          {{ formatCurrency(totalBalance, currency) }}
         </p>
       </div>
-      <SButton variant="primary" size="md" @click="emit('settleUp')">
+      <!-- Hide Settle up when no member balances remain. -->
+      <SButton v-if="!isSettled" class="shrink-0" variant="primary" size="md" @click="emit('settleUp')">
         {{ $t("group-detail-settle-up") }}
       </SButton>
     </div>
-    <div v-if="memberBalances.length > 0" class="flex flex-col gap-1 text-sm font-medium">
-      <div v-for="member in memberBalances" :key="member.userId" class="flex items-end gap-1">
-        <span v-if="Number(member.amount) < 0" class="text-base-text-quinary">
-          {{ $t("group-detail-owes-you", { name: member.name }) }}
-        </span>
-        <span v-else class="text-base-text-quinary">
-          {{ $t("group-detail-you-owe", { name: member.name }) }}
-        </span>
-        <span :class="Number(member.amount) < 0 ? 'text-base-text-success' : 'text-base-text-error'">
-          {{ formatCurrency(member.amount, member.currency) }}
-        </span>
-      </div>
-    </div>
+
+    <!--
+      Each member line places the avatar, localized direction text, and trailing `AmountChip` on one row.
+      `<i18n>` runs as a flex row with `whitespace-pre` so only the member name shrinks and truncates,
+      keeping surrounding localized words intact regardless of whether the locale puts the name first or last.
+    -->
+    <ul v-if="!isSettled" class="flex flex-col gap-2">
+      <li v-for="member in memberBalances" :key="member.userId" class="flex items-center gap-2">
+        <Avatar aria-hidden="true" class="shrink-0" :images="[{ alt: member.name, src: member.photo }]" size="xxs" />
+        <i18n
+          :path="owesYou(member) ? 'group-detail-owes-you' : 'group-detail-you-owe'"
+          :class="['flex min-w-0 flex-1 whitespace-pre', LIST_ROW_TEXT.direction]"
+          data-test="balance-card-direction"
+        >
+          <template #name>
+            <span class="min-w-0 truncate text-base-text-primary">{{ member.name }}</span>
+          </template>
+        </i18n>
+        <AmountChip
+          class="shrink-0"
+          :tone="owesYou(member) ? 'owed' : 'owes'"
+          :amount="member.amount"
+          :currency="member.currency"
+        />
+      </li>
+    </ul>
   </div>
 </template>

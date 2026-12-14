@@ -78,6 +78,12 @@ export const COMPONENT_INDEX: ComponentEntry[] = [
     use: "Signed-in page shell with a header slot and `<main>` landmark, plus `BottomAction` for fixed bottom action bars with progressive blur.",
   },
   {
+    components: ["ListRowContent", "AmountChip"],
+    folder: "ListRow",
+    usage: "src/components/ListRow/list-row.usage.ts",
+    use: "Shared list row primitives: inner layout for navigation rows (`ListRowContent`), interactive row classes (`LIST_ROW_CLASS`), shared row text levels (`LIST_ROW_TEXT`), and tinted directional amount chips (`AmountChip`).",
+  },
+  {
     components: ["Notice"],
     folder: "Notice",
     usage: "src/components/Notice/notice.usage.ts",

@@ -1,6 +1,7 @@
 import { unrefElement, useEventListener, useFocusWithin, useRafFn, useResizeObserver } from "@vueuse/core";
 import { computed, onMounted, readonly, shallowRef, watch, type ComponentPublicInstance, type ShallowRef } from "vue";
 
+import { frostedBarStyle as buildFrostedBarStyle, frostedColor } from "@/libs/frosted-bar";
 import { motionSlow, prefersReducedMotion, scrollBehavior } from "@/libs/motion";
 import { getPageScrollState } from "@/libs/page-transition";
 
@@ -16,17 +17,11 @@ import {
 
 /** 95% spring response time (in seconds) smoothing discrete wheel ticks and flicks. */
 const SPRING_SETTLE_SECONDS = 0.28;
-/** Background opacity percentage of the frosted glass bar. */
-const FROSTED_BG_OPACITY_PERCENT = 69;
-/** Backdrop blur radius (in CSS pixels) of the frosted glass bar. */
-const FROSTED_BLUR_PX = 18;
-/** Bottom divider opacity as a percentage of `--base-border-quaternary`. */
-const BOTTOM_BORDER_OPACITY_PERCENT = 50;
-/** Vertical gradient distance (in CSS pixels) blending the opaque status-bar region into the frosted tint. */
-const STATUS_BAR_FADE_HEIGHT_PX = 24;
+/** Page surface token behind `HomeHeader`. */
+const HOME_HEADER_SURFACE = "var(--base-bg-secondary_alt)";
 
 /** Shared frosted glass surface tint used by the sticky top bar and resting search row. */
-export const FROSTED_HEADER_BG = `color-mix(in oklab, var(--base-bg-secondary_alt) ${FROSTED_BG_OPACITY_PERCENT}%, transparent)`;
+export const FROSTED_HEADER_BG = frostedColor(HOME_HEADER_SURFACE);
 
 /** Minimal handle exposed by `BrandHomeLogo` for scroll-scrubbed morphing. */
 export interface ScrubbableLogo {
@@ -316,25 +311,17 @@ export function useHeaderCollapse(refs: HeaderCollapseRefs) {
 
   /**
    * Styles for the fixed-height frosted backdrop layer. Kept opaque across `--safe-area-top` so scrolling content
-   * stays hidden behind OS status-bar icons, then feathered into `FROSTED_HEADER_BG` over `STATUS_BAR_FADE_HEIGHT_PX`.
+   * stays hidden behind OS status-bar icons, then feathered into `FROSTED_HEADER_BG`.
    */
-  const frostedBarStyle = computed(() => {
-    const viewportTopOffset = "(var(--bar-extend-max) - var(--bar-extend, 0px))";
-    const opaqueSurface = "var(--base-bg-secondary_alt)";
-    const fadeStart = `calc(${viewportTopOffset} + var(--safe-area-top, 0px))`;
-    const fadeEnd = `calc(${viewportTopOffset} + var(--safe-area-top, 0px) + ${STATUS_BAR_FADE_HEIGHT_PX}px)`;
-    return {
-      WebkitBackdropFilter: `blur(${FROSTED_BLUR_PX}px)`,
-      backdropFilter: `blur(${FROSTED_BLUR_PX}px)`,
-      backgroundColor: FROSTED_HEADER_BG,
-      backgroundImage: `linear-gradient(to bottom, ${opaqueSurface} 0, ${opaqueSurface} ${fadeStart}, transparent ${fadeEnd})`,
-      borderBottomColor: showBottomDivider.value
-        ? `color-mix(in oklab, var(--base-border-quaternary) ${BOTTOM_BORDER_OPACITY_PERCENT}%, transparent)`
-        : "transparent",
-      top: "calc(-1 * var(--bar-extend-max))",
-      transform: "translateY(var(--bar-extend, 0px))",
-    };
-  });
+  const frostedBarStyle = computed(() => ({
+    ...buildFrostedBarStyle({
+      color: HOME_HEADER_SURFACE,
+      edge: showBottomDivider.value,
+      screenTop: "(var(--bar-extend-max) - var(--bar-extend, 0px))",
+    }),
+    top: "calc(-1 * var(--bar-extend-max))",
+    transform: "translateY(var(--bar-extend, 0px))",
+  }));
 
   /** Focuses the search input and scrolls back to the top of the page when the collapsed search icon is tapped. */
   function expandAndFocusSearch(): void {

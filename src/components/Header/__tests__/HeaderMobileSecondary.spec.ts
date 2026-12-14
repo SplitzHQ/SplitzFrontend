@@ -1,6 +1,7 @@
 import { flushPromises, mount } from "@vue/test-utils";
 import { createPinia, setActivePinia } from "pinia";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { nextTick } from "vue";
 import { createMemoryHistory, createRouter, type RouteLocationRaw } from "vue-router";
 
 import { useRouterHistoryStore } from "@/stores/routing-history";
@@ -105,5 +106,22 @@ describe("HeaderMobileSecondary", () => {
 
     expect(go).not.toHaveBeenCalled();
     expect(replace).toHaveBeenCalledWith({ name: "profile" });
+  });
+
+  it("marks the frosted bar as scrolled only while the page is scrolled", async () => {
+    const { wrapper } = mountHeader();
+    const scrolledFlag = () => wrapper.get("[data-scrolled]").attributes("data-scrolled");
+
+    expect(scrolledFlag()).toBe("false");
+
+    Object.defineProperty(window, "scrollY", { configurable: true, value: 120 });
+    window.dispatchEvent(new Event("scroll"));
+    await nextTick();
+    expect(scrolledFlag()).toBe("true");
+
+    Object.defineProperty(window, "scrollY", { configurable: true, value: 0 });
+    window.dispatchEvent(new Event("scroll"));
+    await nextTick();
+    expect(scrolledFlag()).toBe("false");
   });
 });
