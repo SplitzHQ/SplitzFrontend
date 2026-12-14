@@ -143,7 +143,7 @@ export const COMPONENT_INDEX: ComponentEntry[] = [
     components: ["StatusBadge"],
     folder: "StatusBadge",
     usage: "src/components/StatusBadge/status-badge.usage.ts",
-    use: "Concentric-ring status icon for result screens, in brand, success, warning, or error tones.",
+    use: "Three-ring status icon for result cards, in success, warning, or error tones.",
   },
   {
     components: ["TextInput"],

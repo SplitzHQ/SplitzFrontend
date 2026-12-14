@@ -44,7 +44,7 @@ export const PART_RULES: UsageRule[] = [
     title: "Result page",
   },
   {
-    rule: "Put one `AuthStatusIcon` in this slot. Only a result page uses this slot.",
+    rule: "Put one `AuthStatusIcon` in this slot. Only a result page uses this slot. Use the default (regular) Phosphor icon weight. While the page waits for a result, use the `pending` tone with a spinning `PhCircleNotch` so no circle appears until the result is known.",
     title: "Icon",
   },
   {
