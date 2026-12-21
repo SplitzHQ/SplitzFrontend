@@ -1,28 +1,24 @@
 /**
- * Usage rules for `ListRowContent`, `AmountChip`, `LIST_ROW_CLASS`, and `LIST_ROW_TEXT`.
+ * Usage rules for `ListRowContent`, `LIST_ROW_CLASS`, and `LIST_ROW_TEXT`.
  * This file is the single source of truth for list row rules. App code never imports it.
  */
 import type { AccessibilityNote, RuleScope, UsageRule } from "../usage-rules";
 import type { LIST_ROW_TEXT } from "./list-row";
 
 /** Public parts exported from the `ListRow` folder. */
-export type ListRowPart = "ListRowContent" | "AmountChip" | "LIST_ROW_CLASS" | "LIST_ROW_TEXT";
+export type ListRowPart = "ListRowContent" | "LIST_ROW_CLASS" | "LIST_ROW_TEXT";
 
 /** Where these rules apply. */
 export const RULE_SCOPE: RuleScope = {
   app: "All rules in this file apply to `src/`.",
   devtools: [
-    "These rules apply: the text levels, the amount chip, and the accessibility notes.",
+    "These rules apply: the text levels and the accessibility notes.",
     "When a rule does not decide a devtools case, choose and continue. Do not stop to ask, and do not add the choice to this file.",
   ],
 };
 
 /** When to pick each export from `ListRow/`. */
 export const COMPONENT_RULES: Record<ListRowPart, UsageRule> = {
-  AmountChip: {
-    rule: "Use for every directional amount in a list row or balance card (money owed to the user or owed by the user). Do not use it for unsigned totals without a direction, such as the full cost of an expense.",
-    title: "Directional amount",
-  },
   LIST_ROW_CLASS: {
     rule: "Apply to any interactive link or button representing a list row. Provides the hover and pressed fills, press scale motion, and focus ring.",
     title: "Interactive row wrapper",
@@ -72,30 +68,6 @@ export const LEADING_RULES: UsageRule[] = [
   },
 ];
 
-/** Placement and formatting rules for directional amounts. */
-export const AMOUNT_RULES: UsageRule[] = [
-  {
-    rule: "Group rows place the direction label and chips on lines beneath the name, wrapping multiple currency chips after the label.",
-    title: "Under the name",
-  },
-  {
-    rule: "Balance card member lines place an `xxs` avatar, the direction label (with the member name in `base-text-primary`), and an `AmountChip` on one line so amounts align on the right. Long names truncate before the chip.",
-    title: "Balance card line",
-  },
-  {
-    rule: "Transaction rows and split rows stack the direction label above the `AmountChip` at the end of the row.",
-    title: "At the end of the row",
-  },
-  {
-    rule: "Display the absolute value inside `AmountChip`. The adjacent direction label conveys the sign.",
-    title: "No sign",
-  },
-  {
-    rule: "Pass `amount` and `currency` props for static values, or place `HomeAmount` in the default slot when digits animate.",
-    title: "Content",
-  },
-];
-
 /** Layout and container rules for list rows. */
 export const LAYOUT_RULES: UsageRule[] = [
   {
@@ -118,10 +90,6 @@ export const LAYOUT_RULES: UsageRule[] = [
 
 /** Accessibility guarantees built into the list row primitives. */
 export const ACCESSIBILITY_NOTES: AccessibilityNote[] = [
-  {
-    text: "Color is never the only signal of debt direction. Every `AmountChip` pairs with a visible direction label so users who do not rely on color get the same meaning.",
-    title: "Direction",
-  },
   {
     text: "Keep the visible row text as the link name in reading order. Do not add an `aria-label` that overrides it or breaks voice-control matching.",
     title: "Name",

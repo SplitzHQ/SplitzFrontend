@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 
 import { createAppFluent } from "@/libs/fluent";
 
-import BalanceCard, { type BalanceCardMember, type BalanceCardProps } from "../BalanceCard.vue";
+import BalanceCard, { type BalanceCardProps, type GroupMemberTransferDtoWithPhoto } from "../BalanceCard.vue";
 
 /** Strips Unicode bidi isolation characters that Fluent wraps around interpolated values. */
 function stripFormattingMarks(text: string): string {
@@ -11,7 +11,7 @@ function stripFormattingMarks(text: string): string {
 }
 
 /** Builds a member transfer fixture. Negative amounts represent money the member owes the user. */
-function createMember(name: string, amount: string): BalanceCardMember {
+function createMember(name: string, amount: string): GroupMemberTransferDtoWithPhoto {
   return { amount, currency: "USD", name, userId: name };
 }
 

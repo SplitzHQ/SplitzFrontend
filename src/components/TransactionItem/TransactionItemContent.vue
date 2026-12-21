@@ -3,9 +3,9 @@ import { useFluent } from "fluent-vue";
 import { computed } from "vue";
 
 import type { TransactionDto } from "@/backend";
+import AmountChip from "@/components/AmountChip/AmountChip.vue";
 import { categoryColorMap } from "@/components/Category/category-color";
 import CategoryIcon from "@/components/Category/CategoryIcon.vue";
-import AmountChip from "@/components/ListRow/AmountChip.vue";
 import { LIST_ROW_TEXT } from "@/components/ListRow/list-row";
 import ListRowContent from "@/components/ListRow/ListRowContent.vue";
 import { getCategory, getMainCategory } from "@/libs/categories";

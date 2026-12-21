@@ -4,7 +4,7 @@ import { formatCurrency } from "@/libs/format-currency";
 /**
  * Tinted amount pill for directional money values: green when someone owes the user, red when the user owes money.
  * Displays an unsigned absolute value because the adjacent direction label states who owes whom.
- * See `list-row.usage.ts`.
+ * See `amount-chip.usage.ts`.
  */
 export interface AmountChipProps {
   /** `owed` for money owed to the user; `owes` for money the user owes. */

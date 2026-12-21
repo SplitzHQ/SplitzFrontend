@@ -3,14 +3,14 @@ import { useFluent } from "fluent-vue";
 import { computed } from "vue";
 
 import type { GroupMemberTransferDto } from "@/backend";
+import AmountChip from "@/components/AmountChip/AmountChip.vue";
 import Avatar from "@/components/Avatar/Avatar.vue";
-import AmountChip from "@/components/ListRow/AmountChip.vue";
 import { LIST_ROW_TEXT } from "@/components/ListRow/list-row";
 import SButton from "@/components/SButton/SButton.vue";
 import { formatCurrency } from "@/libs/format-currency";
 
 /** Member balance line paired with the member's optional avatar photo. */
-export interface BalanceCardMember extends GroupMemberTransferDto {
+export interface GroupMemberTransferDtoWithPhoto extends GroupMemberTransferDto {
   /** Member photo path, omitted when the member has no uploaded photo. */
   photo?: string | null;
 }
@@ -19,7 +19,7 @@ export interface BalanceCardMember extends GroupMemberTransferDto {
 export interface BalanceCardProps {
   totalBalance: string;
   currency: string;
-  memberBalances: BalanceCardMember[];
+  memberBalances: GroupMemberTransferDtoWithPhoto[];
 }
 
 const { totalBalance, currency, memberBalances } = defineProps<BalanceCardProps>();
@@ -43,7 +43,7 @@ const totalColor = computed(() => {
 });
 
 /** Negative transfer amounts represent money the member owes the current user. */
-const owesYou = (member: BalanceCardMember) => Number(member.amount) < 0;
+const owesYou = (member: GroupMemberTransferDtoWithPhoto) => Number(member.amount) < 0;
 </script>
 
 <template>

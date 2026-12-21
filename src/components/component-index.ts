@@ -18,6 +18,12 @@ export interface ComponentEntry {
 
 export const COMPONENT_INDEX: ComponentEntry[] = [
   {
+    components: ["AmountChip"],
+    folder: "AmountChip",
+    usage: "src/components/AmountChip/amount-chip.usage.ts",
+    use: "Show how much the user owes or is owed alongside a direction label.",
+  },
+  {
     components: ["AuthShell", "AuthStatusIcon", "PasswordChecklist"],
     folder: "AuthShell",
     usage: "src/components/AuthShell/auth-shell.usage.ts",
@@ -78,10 +84,10 @@ export const COMPONENT_INDEX: ComponentEntry[] = [
     use: "Signed-in page shell with a header slot and `<main>` landmark, plus `BottomAction` for fixed bottom action bars with progressive blur.",
   },
   {
-    components: ["ListRowContent", "AmountChip"],
+    components: ["ListRowContent"],
     folder: "ListRow",
     usage: "src/components/ListRow/list-row.usage.ts",
-    use: "Shared list row primitives: inner layout for navigation rows (`ListRowContent`), interactive row classes (`LIST_ROW_CLASS`), shared row text levels (`LIST_ROW_TEXT`), and tinted directional amount chips (`AmountChip`).",
+    use: "Shared list row primitives: inner layout for navigation rows (`ListRowContent`), interactive row classes (`LIST_ROW_CLASS`), and shared row text levels (`LIST_ROW_TEXT`).",
   },
   {
     components: ["Notice"],

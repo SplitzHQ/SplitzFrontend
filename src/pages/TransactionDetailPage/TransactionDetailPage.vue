@@ -7,12 +7,12 @@ import { useRoute, useRouter } from "vue-router";
 
 import { GroupApi, TransactionApi } from "@/backend";
 import config from "@/backend/config";
+import AmountChip from "@/components/AmountChip/AmountChip.vue";
 import Avatar from "@/components/Avatar/Avatar.vue";
 import { categoryColorMap } from "@/components/Category/category-color";
 import CategoryIcon from "@/components/Category/CategoryIcon.vue";
 import HeaderMobileSecondary from "@/components/Header/Mobile/Secondary/HeaderMobileSecondary.vue";
 import Layout from "@/components/Layout/Layout.vue";
-import AmountChip from "@/components/ListRow/AmountChip.vue";
 import { LIST_ROW_TEXT } from "@/components/ListRow/list-row";
 import SButton from "@/components/SButton/SButton.vue";
 import { findTransactionPayer } from "@/components/TransactionItem/transaction-row";
