@@ -1,7 +1,7 @@
 import { unrefElement, useEventListener, useFocusWithin, useRafFn, useResizeObserver } from "@vueuse/core";
 import { computed, onMounted, readonly, shallowRef, watch, type ComponentPublicInstance, type ShallowRef } from "vue";
 
-import { frostedBarStyle as buildFrostedBarStyle, frostedColor } from "@/libs/frosted-bar";
+import { frostedBarStyle as buildFrostedBarStyle, frostedColor } from "@/components/Header/frosted-bar";
 import { motionSlow, prefersReducedMotion, scrollBehavior } from "@/libs/motion";
 import { getPageScrollState } from "@/libs/page-transition";
 

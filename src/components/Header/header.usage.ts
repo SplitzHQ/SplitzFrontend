@@ -24,7 +24,7 @@ export const WHEN_TO_USE: UsageRule[] = [
 
 /** The cases with another component. */
 export const NOT_THIS_HEADER: UseInsteadRule[] = [
-  { use: "The header of HomePage", when: "The page is the home page. That header has the logo and the search field." },
+  { use: "HomeHeader", when: "The page is the home page. That header has the logo and the search field." },
   { use: "AuthShell", when: "The page is a sign-in page or an account page. AuthShell shows the logo and the h1." },
 ];
 
@@ -50,12 +50,20 @@ export const BUTTON_RULES: UsageRule[] = [
     rule: 'Put a page action in this slot, as an `SIconButton` with `variant="ghost"`, `size="md"`, and `text-base-fg-brand` on its icon. Only GroupDetailPage has an action now.',
     title: "The right slot",
   },
+  {
+    rule: "Ghost icon buttons in `HeaderMobileSecondary` (including its `right` slot) apply `text-base-fg-brand` directly to their icon. Do not override ghost icon colors elsewhere without a decision of the user.",
+    title: "Header icons",
+  },
+  {
+    rule: 'The filter icon button inside `HomeSearchBar` wraps `SButtonBase` (`variant="ghost"`, `size="sm"`, `icon-only`) in a `<button>` with `BUTTON_ROOT_CLASS`, applying `HOME_FILTER_BUTTON_CLASS` from `src/components/Header/Mobile/Home/HomeHeader.vue` directly to `SButtonBase` for its translucent `comp-search-filter-*` fill and `text-base-fg-brand` to the icon. Keep the adjacent clear button as a plain `ghost` `SIconButton`, and do not apply this style elsewhere without user approval.',
+    title: "Search filter",
+  },
 ];
 
 /** Visual surface and divider behavior of the header. */
 export const LOOK_RULES: UsageRule[] = [
   {
-    rule: "Renders as a frosted top bar matching the home header. Scrolling content blurs behind the bar while the status-bar inset stays opaque and fades into the frosted surface below it. Shared values live in `frostedBarStyle` (`@/libs/frosted-bar`).",
+    rule: "Renders as a frosted top bar matching the home header. Scrolling content blurs behind the bar while the status-bar inset stays opaque and fades into the frosted surface below it. Shared values live in `frostedBarStyle` (`@/components/Header/frosted-bar`).",
     title: "Frosted bar",
   },
   {

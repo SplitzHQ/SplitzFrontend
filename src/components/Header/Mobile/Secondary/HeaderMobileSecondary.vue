@@ -4,8 +4,8 @@ import { useEventListener } from "@vueuse/core";
 import { computed, onMounted, shallowRef, useTemplateRef } from "vue";
 import type { RouteLocationRaw } from "vue-router";
 
+import { frostedBarStyle } from "@/components/Header/frosted-bar";
 import SIconButton from "@/components/SButton/SIconButton.vue";
-import { frostedBarStyle } from "@/libs/frosted-bar";
 import { getPageScrollState } from "@/libs/page-transition";
 import { useRouterHistoryStore } from "@/stores/routing-history";
 
@@ -67,7 +67,6 @@ const barStyle = computed(() => frostedBarStyle({ color: "var(--base-bg-primary)
       aria-hidden="true"
       class="pointer-events-none absolute inset-0 -z-10 border-b transition-[border-color] duration-state ease-standard"
       :style="barStyle"
-      :data-scrolled="isScrolled ? 'true' : 'false'"
     />
     <SIconButton v-if="enableBackButton" variant="ghost" size="md" :aria-label="$t('header-back')" @click="goBack">
       <PhArrowLeft class="text-base-fg-brand" />

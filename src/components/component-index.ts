@@ -60,10 +60,10 @@ export const COMPONENT_INDEX: ComponentEntry[] = [
     use: "Icon or localized label for an expense category.",
   },
   {
-    components: ["HeaderMobileSecondary"],
+    components: ["HeaderMobileSecondary", "HomeHeader", "HomeSearchBar"],
     folder: "Header",
     usage: "src/components/Header/header.usage.ts",
-    use: "Top bar for secondary screens, containing the page `<h1>` plus optional back and close buttons.",
+    use: "Frosted top bars for signed-in pages: `HeaderMobileSecondary` for secondary screens (with page `<h1>`, optional back and close buttons) and `HomeHeader` (with `HomeSearchBar`) for the home page.",
   },
   {
     components: ["InvoiceStatusPill"],

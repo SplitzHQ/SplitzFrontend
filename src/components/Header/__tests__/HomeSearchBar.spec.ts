@@ -1,7 +1,7 @@
 import { mount } from "@vue/test-utils";
 import { describe, expect, it, vi } from "vitest";
 
-import HomeSearchBar from "@/pages/HomePage/header/HomeSearchBar.vue";
+import HomeSearchBar from "@/components/Header/Mobile/Home/HomeSearchBar.vue";
 
 vi.mock("fluent-vue", () => ({
   useFluent: () => ({

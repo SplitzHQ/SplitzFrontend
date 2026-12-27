@@ -264,14 +264,6 @@ export const ICON_RULES: UsageRule[] = [
     title: "No extra classes",
   },
   {
-    rule: "Ghost icon buttons in `HeaderMobileSecondary` (including its `right` slot) apply `text-base-fg-brand` directly to their icon. Do not override ghost icon colors elsewhere without a decision of the user.",
-    title: "Header icons",
-  },
-  {
-    rule: 'The filter icon button inside `HomeSearchBar` wraps `SButtonBase` (`variant="ghost"`, `size="sm"`, `icon-only`) in a `<button>` with `BUTTON_ROOT_CLASS`, applying `HOME_FILTER_BUTTON_CLASS` from `src/pages/HomePage/header/HomeHeader.vue` directly to `SButtonBase` for its translucent `comp-search-filter-*` fill and `text-base-fg-brand` to the icon. Keep the adjacent clear button as a plain `ghost` `SIconButton`, and do not apply this style elsewhere without user approval.',
-    title: "Search filter",
-  },
-  {
     rule: "Put a forward arrow and an expand arrow on the right. Put all other icons on the left.",
     title: "Side",
   },
