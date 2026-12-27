@@ -1,11 +1,11 @@
 <script setup lang="ts">
 import { PhUsers } from "@phosphor-icons/vue";
 import { useFluent } from "fluent-vue";
-import { twMerge } from "tailwind-merge";
 import { useTemplateRef, watch, type ComponentPublicInstance } from "vue";
 import { RouterLink } from "vue-router";
 
 import { LIST_ROW_CLASS } from "@/components/ListRow/list-row";
+import ListRowContent from "@/components/ListRow/ListRowContent.vue";
 import type { HomeGroupSummary } from "@/pages/HomePage/balances";
 
 import HomeGroupRow from "./HomeGroupRow.vue";
@@ -25,9 +25,6 @@ const emit = defineEmits<{
 }>();
 
 const { $t } = useFluent();
-
-/** Shared interactive list row with taller vertical padding (`py-3`) to match `HomeGroupsSkeleton`. */
-const GROUP_ROW_CLASS = twMerge(LIST_ROW_CLASS, "py-3 focus-visible:outline-offset-2");
 
 const groupList = useTemplateRef<ComponentPublicInstance>("groupList");
 /** Pre-update `offsetTop` per `groupId` so simultaneously leaving rows stay pinned instead of collapsing to `top: 0`. */
@@ -56,25 +53,27 @@ function pinLeavingRow(row: Element): void {
 <template>
   <TransitionGroup ref="groupList" tag="ul" name="group-row" class="relative" @before-leave="pinLeavingRow">
     <li v-for="group in groups" :key="group.groupId" :data-group-id="group.groupId">
-      <HomeGroupRow :group="group" :row-class="GROUP_ROW_CLASS" />
+      <HomeGroupRow :group="group" />
     </li>
 
     <!-- Trailing Create group row keeps group creation accessible once `HomeEmptyState` is no longer shown. -->
     <li key="create-group">
       <RouterLink
         :to="{ name: 'createGroup' }"
-        :class="GROUP_ROW_CLASS"
+        :class="LIST_ROW_CLASS"
         data-testid="home-create-group"
         @click="emit('createGroup')"
       >
-        <div
-          class="flex size-12 shrink-0 items-center justify-center rounded-xl border border-dashed border-base-border-secondary text-util-color-brand-700"
-        >
-          <PhUsers class="size-5" />
-        </div>
-        <p class="min-w-0 flex-1 truncate text-base font-semibold text-base-text-primary">
-          {{ $t("home-button-create-group") }}
-        </p>
+        <ListRowContent>
+          <template #title>{{ $t("home-button-create-group") }}</template>
+          <template #leading>
+            <div
+              class="flex size-12 shrink-0 items-center justify-center rounded-xl border border-dashed border-base-border-secondary text-util-color-brand-700"
+            >
+              <PhUsers class="size-5" />
+            </div>
+          </template>
+        </ListRowContent>
       </RouterLink>
     </li>
   </TransitionGroup>

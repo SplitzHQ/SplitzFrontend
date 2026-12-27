@@ -17,18 +17,12 @@ export const LIST_ROW_CLASS = [
   "focus-visible:outline-2 focus-visible:outline-base-border-brand-solid",
 ].join(" ");
 
-/**
- * Shared text levels for every list row in the app. Rows that do not mount `ListRowContent`
- * (person rows, split rows, notification rows, balance card lines) import their text classes here.
- * See `list-row.usage.ts`.
- */
+/** Text styles for `ListRowContent` and its slots. Custom rows define their own classes. */
 export const LIST_ROW_TEXT = {
   /** Direction label next to an `AmountChip` (such as "You owe"). Matches the chip size and weight. */
   direction: "text-sm font-medium text-base-text-quaternary",
-  /** Supporting line under the title: payer, hint, notification body, or timestamp. */
+  /** Supporting line under the title, such as the payer summary. */
   subtitle: "text-sm text-base-text-quaternary",
   /** Primary row title. */
   title: "text-base font-semibold text-base-text-primary",
-  /** Quieter title for lower-priority rows, such as a read notification. */
-  titleQuiet: "text-base font-medium text-base-text-secondary",
 } as const;

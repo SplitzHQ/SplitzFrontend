@@ -57,7 +57,9 @@ const payerDescription = computed(() => {
 </script>
 
 <template>
-  <ListRowContent :title="displayName" :subtitle="payerDescription">
+  <ListRowContent>
+    <template #title>{{ displayName }}</template>
+    <template v-if="payerDescription" #subtitle> {{ payerDescription }} </template>
     <template #leading>
       <div class="flex size-12 shrink-0 items-center justify-center rounded-xl" :class="colorClass">
         <CategoryIcon :category="subcategory" class="icon-7" />

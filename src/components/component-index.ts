@@ -87,7 +87,7 @@ export const COMPONENT_INDEX: ComponentEntry[] = [
     components: ["ListRowContent"],
     folder: "ListRow",
     usage: "src/components/ListRow/list-row.usage.ts",
-    use: "Shared list row primitives: inner layout for navigation rows (`ListRowContent`), interactive row classes (`LIST_ROW_CLASS`), and shared row text levels (`LIST_ROW_TEXT`).",
+    use: "Use `ListRowContent` for standard navigation rows. Reserve `LIST_ROW_CLASS` for its wrapper and `LIST_ROW_TEXT` for its content and slots.",
   },
   {
     components: ["Notice"],

@@ -23,7 +23,7 @@ const SKELETON_ROW_WIDTHS = [
     </div>
 
     <div class="flex flex-col">
-      <div v-for="(row, index) in SKELETON_ROW_WIDTHS" :key="index" class="flex items-center gap-3 py-3">
+      <div v-for="(row, index) in SKELETON_ROW_WIDTHS" :key="index" class="flex items-center gap-3 py-2">
         <div class="size-12 shrink-0 skeleton rounded-xl" />
         <div class="flex min-w-0 flex-1 flex-col gap-0.5">
           <div class="flex h-6 items-center">

@@ -20,15 +20,15 @@ export const RULE_SCOPE: RuleScope = {
 /** When to pick each export from `ListRow/`. */
 export const COMPONENT_RULES: Record<ListRowPart, UsageRule> = {
   LIST_ROW_CLASS: {
-    rule: "Apply to any interactive link or button representing a list row. Provides the hover and pressed fills, press scale motion, and focus ring.",
+    rule: "Use only on links or buttons that wrap `ListRowContent` directly or through `TransactionItemContent`. Provides the hover and pressed fills, press scale motion, and focus ring.",
     title: "Interactive row wrapper",
   },
   LIST_ROW_TEXT: {
-    rule: "Use for text in rows that do not mount `ListRowContent` (person rows, split rows, notification rows, balance card lines). Do not hand-write font size, weight, or color classes for row text.",
+    rule: "Use only inside `ListRowContent` and its slots. If a row uses its own layout, put its text and interaction classes in that component.",
     title: "Shared row text levels",
   },
   ListRowContent: {
-    rule: "Use for rows that open a page or select an item with a leading tile or avatar, a title, and supporting lines. Used by `TransactionItemContent` and `HomePage` group rows.",
+    rule: "Use for rows that open a page or select an item with a leading tile or avatar, a title, and supporting lines. `TransactionItemContent` uses this layout.",
     title: "Standard row content",
   },
 };
@@ -43,16 +43,12 @@ export const TEXT_LEVELS: Record<keyof typeof LIST_ROW_TEXT, UsageRule> = {
     title: "Direction",
   },
   subtitle: {
-    rule: "Supporting lines under the title: payer summary, group members, status hints such as Invited, notification body and time, or settled state.",
+    rule: "Supporting text under the title, such as a payer summary.",
     title: "Subtitle",
   },
   title: {
-    rule: "Primary name of any list row, including person rows and unread notifications.",
+    rule: "Primary title in `ListRowContent`.",
     title: "Title",
-  },
-  titleQuiet: {
-    rule: "Lower-emphasis row name for secondary items, such as a read notification in `NotificationItem`.",
-    title: "Quiet title",
   },
 };
 

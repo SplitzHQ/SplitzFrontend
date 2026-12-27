@@ -5,7 +5,6 @@ import { computed } from "vue";
 import type { GroupMemberTransferDto } from "@/backend";
 import AmountChip from "@/components/AmountChip/AmountChip.vue";
 import Avatar from "@/components/Avatar/Avatar.vue";
-import { LIST_ROW_TEXT } from "@/components/ListRow/list-row";
 import SButton from "@/components/SButton/SButton.vue";
 import { formatCurrency } from "@/libs/format-currency";
 
@@ -71,7 +70,7 @@ const owesYou = (member: GroupMemberTransferDtoWithPhoto) => Number(member.amoun
         <Avatar aria-hidden="true" class="shrink-0" :images="[{ alt: member.name, src: member.photo }]" size="xxs" />
         <i18n
           :path="owesYou(member) ? 'group-detail-owes-you' : 'group-detail-you-owe'"
-          :class="['flex min-w-0 flex-1 whitespace-pre', LIST_ROW_TEXT.direction]"
+          class="flex min-w-0 flex-1 text-sm font-medium whitespace-pre text-base-text-quaternary"
           data-test="balance-card-direction"
         >
           <template #name>
