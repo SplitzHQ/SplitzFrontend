@@ -27,7 +27,8 @@ const emit = defineEmits<{ settleUp: [] }>();
 const { $t } = useFluent();
 
 const total = computed(() => Number(totalBalance));
-const isSettled = computed(() => memberBalances.length === 0);
+const hasMemberBalances = computed(() => memberBalances.length > 0);
+const isSettled = computed(() => total.value === 0 && !hasMemberBalances.value);
 
 /** Direction heading above the total so the numeric value renders without a leading sign. */
 const totalLabel = computed(() => {
@@ -54,7 +55,7 @@ const owesYou = (member: GroupMemberTransferDtoWithPhoto) => Number(member.amoun
           {{ formatCurrency(totalBalance, currency) }}
         </p>
       </div>
-      <!-- Hide Settle up when no member balances remain. -->
+      <!-- Hide Settle up when the user is settled up. -->
       <SButton v-if="!isSettled" class="shrink-0" variant="primary" size="md" @click="emit('settleUp')">
         {{ $t("group-detail-settle-up") }}
       </SButton>
@@ -65,7 +66,7 @@ const owesYou = (member: GroupMemberTransferDtoWithPhoto) => Number(member.amoun
       `<i18n>` runs as a flex row with `whitespace-pre` so only the member name shrinks and truncates,
       keeping surrounding localized words intact regardless of whether the locale puts the name first or last.
     -->
-    <ul v-if="!isSettled" class="flex flex-col gap-2">
+    <ul v-if="hasMemberBalances" class="flex flex-col gap-2">
       <li v-for="member in memberBalances" :key="member.userId" class="flex items-center gap-2">
         <Avatar aria-hidden="true" class="shrink-0" :images="[{ alt: member.name, src: member.photo }]" size="xxs" />
         <i18n

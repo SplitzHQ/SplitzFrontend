@@ -110,4 +110,33 @@ describe("useTransactionStore receipt recognition", () => {
     expect(store.receiptId).toBeUndefined();
     expect(store.previewPhotoBase64).toBeUndefined();
   });
+
+  it("includes the payer's full credit balance when the payer is not in the split", async () => {
+    const store = useTransactionStore();
+    store.transaction = { amount: 173, currency: "USD", groupId: "g1", name: "Dinner", userId: "u2" };
+    store.members = [
+      { id: "u1", userName: "Alice" },
+      { id: "u2", userName: "Bob" },
+      { id: "u3", userName: "Cara" },
+    ];
+    store.paidBy = "u2";
+    store.addToIncludedMembers("u1");
+    store.addToIncludedMembers("u3");
+    transactionApiMock.addTransaction.mockImplementation(({ transactionInputDto }) =>
+      Promise.resolve({ ...transactionInputDto!, balances: [], transactionId: "t2" })
+    );
+
+    await store.saveTransaction();
+
+    const balances = transactionApiMock.addTransaction.mock.calls[0][0].transactionInputDto!.balances ?? [];
+    expect(balances).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ balance: "-86.50", userId: "u1" }),
+        expect.objectContaining({ balance: "-86.50", userId: "u3" }),
+        expect.objectContaining({ balance: "173.00", userId: "u2" }),
+      ])
+    );
+    const sum = balances.reduce((total, entry) => total + Number(entry.balance), 0);
+    expect(sum).toBeCloseTo(0, 6);
+  });
 });

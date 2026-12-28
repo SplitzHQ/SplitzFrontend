@@ -64,4 +64,14 @@ describe("BalanceCard", () => {
     expect(wrapper.find("button").exists()).toBe(false);
     expect(wrapper.find("ul").exists()).toBe(false);
   });
+
+  it("shows the balance direction instead of settled when totalBalance is non-zero without member transfers", () => {
+    const wrapper = mountCard({ currency: "USD", memberBalances: [], totalBalance: "-11.57" });
+
+    expect(wrapper.text()).toContain("You owe");
+    expect(wrapper.text()).not.toContain("All settled up");
+    expect(wrapper.get('[data-test="balance-card-total"]').text()).toBe("$11.57");
+    expect(wrapper.find("button").exists()).toBe(true);
+    expect(wrapper.find("ul").exists()).toBe(false);
+  });
 });
