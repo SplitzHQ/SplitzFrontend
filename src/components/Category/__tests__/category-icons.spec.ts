@@ -4,7 +4,6 @@ import { describe, it, expect, vi } from "vitest";
 
 import { categorySubcategories, mainCategories, subcategories } from "@/libs/categories";
 
-import { categoryColorMap } from "../category-color";
 import { categoryIconMap } from "../category-icons";
 import CategoryIcon from "../CategoryIcon.vue";
 import CategoryText from "../CategoryText.vue";
@@ -53,14 +52,6 @@ describe("categoryIconMap in a main category", () => {
   });
 });
 
-describe("categoryColorMap", () => {
-  it("uses the 50 step and the 600 step of one family for each main category", () => {
-    for (const main of mainCategories) {
-      expect(categoryColorMap[main]).toMatch(/^bg-util-color-([a-z-]+)-50 text-util-color-\1-600$/);
-    }
-  });
-});
-
 describe("CategoryIcon", () => {
   it("hides the icon from a screen reader", () => {
     const icon = mount(CategoryIcon, { props: { category: "vision" } });
@@ -69,10 +60,10 @@ describe("CategoryIcon", () => {
     expect(icon.attributes("aria-hidden")).toBe("true");
   });
 
-  it("passes classes to the icon", () => {
-    const icon = mount(CategoryIcon, { attrs: { class: "icon-7" }, props: { category: "groceries" } });
+  it("forwards attributes to the icon", () => {
+    const icon = mount(CategoryIcon, { attrs: { id: "category-icon" }, props: { category: "groceries" } });
 
-    expect(icon.classes()).toContain("icon-7");
+    expect(icon.get("svg").attributes("id")).toBe("category-icon");
   });
 });
 

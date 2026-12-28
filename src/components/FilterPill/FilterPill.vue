@@ -1,21 +1,22 @@
 <script setup lang="ts">
 import { PhCaretDown } from "@phosphor-icons/vue";
 
-import { FILTER_PILL_STATE_CLASS } from "./filter-pill";
+import { FILTER_PILL_STATE_CLASS, type FilterPillSize } from "./filter-pill";
 
 /**
- * A round choice button for a filter or a sort. See `filter-pill.usage.ts`.
- * The `sm` pill sits in a row on a page and opens a sheet for one kind of condition. The `md` pill is one choice in that
- * sheet. An unselected pill has a thin line and no fill, and a selected pill has the brand fill of a secondary button.
- * Both states keep a border, so the size does not change when the pill turns on.
+ * Rounded choice button for filtering or sorting a list. See `filter-pill.usage.ts`.
+ *
+ * Use `sm` in a row above a list to open a sheet for one filter or sort type.
+ * Use `md` for individual options inside that sheet.
+ * Both idle and selected states keep a 1px border so the pill size stays stable when toggled.
  */
 export interface FilterPillProps {
-  /** On a page: the pill shows a value that is not the default. In a sheet: the pill is the current choice. */
+  /** Highlights the pill as active: non-default value on a page, or current option inside a sheet. */
   selected?: boolean;
-  /** Ends the pill with a down caret. Use it when a tap opens a sheet. */
+  /** Shows a trailing down caret to indicate that tapping opens a sheet. */
   caret?: boolean;
-  /** `sm` for a row of pills on a page, `md` for the choices in a sheet. */
-  size?: "sm" | "md";
+  /** `sm` for a row on a page; `md` for options inside a sheet. */
+  size?: FilterPillSize;
 }
 
 const { selected = false, caret = false, size = "sm" } = defineProps<FilterPillProps>();
@@ -23,8 +24,8 @@ const { selected = false, caret = false, size = "sm" } = defineProps<FilterPillP
 
 <template>
   <!--
-    The `after` area makes the tap target 44px high at each size. The press scale and the color change use the motion
-    tokens, so reduced motion turns them off.
+    The pseudo-element expands the vertical tap target to 44px at both sizes.
+    Press scale and color transitions use motion tokens so reduced motion disables them.
   -->
   <button
     type="button"

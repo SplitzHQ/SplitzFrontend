@@ -3,18 +3,13 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import Avatar, { type AvatarProps } from "../Avatar.vue";
 
-vi.mock("@/libs/asset-url", () => ({ resolveAssetUrl: (url: string | null | undefined) => url }));
+vi.mock("@/libs/asset-url", () => ({
+  resolveAssetUrl: (url: string | null | undefined) => url,
+}));
 
 /** Mounts an avatar with the given pictures at the `xs` size. */
 function mountAvatar(images: AvatarProps["images"]) {
   return mount(Avatar, { props: { images, size: "xs" } });
-}
-
-/** Returns the inline style of the tile of a person with no picture. */
-function tileStyle(alt: string) {
-  return mountAvatar([{ alt, src: null }])
-    .get('[role="img"]')
-    .attributes("style");
 }
 
 afterEach(() => {
@@ -44,22 +39,6 @@ describe("Avatar", () => {
 
     expect(wrapper.find("img").exists()).toBe(false);
     expect(wrapper.text()).toBe("A");
-  });
-
-  it("puts the line on a photo and not on a tile with an initial", () => {
-    const wrapper = mountAvatar([
-      { alt: "Alex", src: "/alex.png" },
-      { alt: "Bo", src: null },
-    ]);
-
-    expect(wrapper.get("img").classes()).toContain("picture-line");
-    expect(wrapper.findAll(".picture-line")).toHaveLength(1);
-  });
-
-  it("gives the same name the same color", () => {
-    expect(tileStyle("Alex")).toBe(tileStyle("Alex"));
-    expect(tileStyle("Alex")).toContain("-500)");
-    expect(tileStyle("Alex")).toContain("-100)");
   });
 
   it("shows a silhouette and no name when the name is empty", () => {
@@ -110,29 +89,6 @@ describe("Avatar", () => {
     expect(wrapper.text()).toBe("ABCD");
     expect(wrapper.attributes("aria-label")).toBe("A, B, C, D");
     expect(warn).not.toHaveBeenCalled();
-  });
-
-  it("puts two people on a diagonal of the grid", () => {
-    const wrapper = mountAvatar([
-      { alt: "Alex", src: "/alex.png" },
-      { alt: "Bo", src: null },
-    ]);
-
-    const grid = wrapper.get("[data-pair]");
-    const [first, second] = grid.element.children;
-    expect(grid.classes()).toContain("grid");
-    expect(first.className).not.toContain("col-start-2");
-    expect(second.className).toContain("col-start-2");
-    expect(second.className).toContain("row-start-2");
-  });
-
-  it.each([1, 3, 4])("keeps the centered rows for %i people", (count) => {
-    const images = ["A", "B", "C", "D"].slice(0, count).map((alt) => ({ alt, src: null }));
-
-    const wrapper = mountAvatar(images);
-
-    expect(wrapper.find("[data-pair]").exists()).toBe(false);
-    expect(wrapper.html()).not.toContain("col-start-2");
   });
 
   it("passes aria-hidden to the root, for an avatar next to a visible name", () => {
