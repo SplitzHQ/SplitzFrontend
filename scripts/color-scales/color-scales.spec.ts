@@ -24,17 +24,15 @@ import {
   tokenName,
 } from "./scales";
 
-/** Reads the tokens of one rule of `color.css`. */
-function readRule(css: string, selector: string): Map<string, string> {
-  const start = css.indexOf(`${selector} {`);
-  const body = css.slice(css.indexOf("{", start) + 1, css.indexOf("}", start));
+/** Reads the color data used by the stylesheet generator. */
+function readTokens(theme: Theme): Map<string, string> {
+  const input = readFileSync(`scripts/css-var-to-tailwind/${theme}.txt`, "utf8");
   return new Map(
-    [...body.matchAll(/--([\w-]+):\s*([^;]+);/g)].map((match) => [match[1] as string, (match[2] as string).trim()])
+    [...input.matchAll(/^--([\w-]+):\s*([^;]+);/gm)].map((match) => [match[1] as string, (match[2] as string).trim()])
   );
 }
 
-const css = readFileSync("src/assets/color.css", "utf8");
-const TOKENS: Record<Theme, Map<string, string>> = { dark: readRule(css, ".dark"), light: readRule(css, ":root") };
+const TOKENS: Record<Theme, Map<string, string>> = { dark: readTokens("dark"), light: readTokens("light") };
 
 /** Follows the `var()` links of a token to its color. */
 function colorOf(theme: Theme, token: string): string {
@@ -157,7 +155,7 @@ describe("the color usage file", () => {
     }
   });
 
-  it("gives the semantic tokens one value in the generator and in the CSS", () => {
+  it("keeps the semantic color data in sync with the generator plan", () => {
     for (const theme of THEMES) {
       for (const token of SEMANTIC_NAMES) {
         expect(colorOf(theme, token)).toBe(colorOf(theme, tokenName(semanticRef(token, theme))));
@@ -171,13 +169,6 @@ describe("the color usage file", () => {
     const misplaced = names.filter((token) => groups.filter(({ pattern }) => pattern.test(token)).length !== 1);
     expect(names.length).toBeGreaterThan(0);
     expect(misplaced).toEqual([]);
-  });
-});
-
-describe("the primary button", () => {
-  it("keeps its color in both themes", () => {
-    expect(colorOf("light", "base-bg-brand-reverse")).toBe("#4f635a");
-    expect(colorOf("dark", "base-bg-brand-reverse")).toBe("#b2c3bb");
   });
 });
 

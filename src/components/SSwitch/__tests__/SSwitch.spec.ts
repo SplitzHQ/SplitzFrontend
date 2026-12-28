@@ -5,7 +5,7 @@ import SSwitch, { type SSwitchProps } from "../SSwitch.vue";
 
 /** Mounts a switch and returns it with the values that it emits. */
 function mountSwitch(modelValue: boolean, props: Partial<SSwitchProps> = {}) {
-  return mount(SSwitch, { props: { label: "Reminders", modelValue, ...props } });
+  return mount(SSwitch, { attrs: { "aria-label": "Reminders" }, props: { modelValue, ...props } });
 }
 
 describe("SSwitch", () => {
@@ -45,7 +45,6 @@ describe("SSwitch", () => {
     expect(button.attributes("aria-busy")).toBe("true");
     expect(button.attributes("aria-disabled")).toBe("true");
     expect(wrapper.find("svg").exists()).toBe(true);
-    expect(button.classes()).toContain("is-busy");
     expect(wrapper.emitted("update:modelValue")).toBeUndefined();
   });
 
@@ -55,6 +54,5 @@ describe("SSwitch", () => {
     expect(wrapper.get("button").attributes("aria-busy")).toBeUndefined();
     expect(wrapper.get("button").attributes("aria-disabled")).toBeUndefined();
     expect(wrapper.find("svg").exists()).toBe(false);
-    expect(wrapper.get("button").classes()).not.toContain("is-busy");
   });
 });

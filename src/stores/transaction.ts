@@ -295,15 +295,25 @@ export const useTransactionStore = defineStore("transaction", () => {
     // Create the API instance with configuration
     const api = new TransactionApi(config);
 
-    // Build the balance data from the final split amounts
-    // Positive balance = creditor (paid more than share), negative = debtor (owes money)
+    // Build the balance data from the final split amounts.
+    // Positive balance = creditor (paid more than share), negative = debtor (owes money).
+    const payerId = paidBy.value;
+    const totalAmount = transaction.value.amount;
     const balances: TransactionBalanceInputDto[] = Object.entries(finalSplitAmount.value).map(([userId, balance]) => {
       return {
-        balance: ((paidBy.value === userId ? (transaction.value.amount ?? 0) : 0) - balance).toFixed(2),
+        balance: ((payerId === userId ? totalAmount : 0) - balance).toFixed(2),
         transactionId: transactionId.value,
         userId,
       };
     });
+    // Include the payer when they paid for others without taking a split share.
+    if (!(payerId in finalSplitAmount.value)) {
+      balances.push({
+        balance: totalAmount.toFixed(2),
+        transactionId: transactionId.value,
+        userId: payerId,
+      });
+    }
 
     // prefill datetime; a date read from a receipt is kept
     transaction.value.createTime ??= new Date();
