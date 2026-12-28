@@ -116,35 +116,27 @@ describe("TransactionItem", () => {
 
   it("reads the row in order for a screen reader", async () => {
     const wrapper = await mountLink(transaction([balance(ME, "-25.00"), balance("a", "25.00")]));
-    const parts = wrapper.findAll("p").map((part) => part.text());
-
-    expect(parts[0]).toBe("Dinner");
-    expect(parts[1]).toContain("group-detail-paid-by");
-    expect(parts[2]).toBe("group-detail-you-owe-label");
-    expect(parts[3]).toBe(formatCurrency(25, "USD"));
+    expect(wrapper.get("a").text()).toMatch(/^Dinner\s*group-detail-paid-by.*group-detail-you-owe-label/s);
   });
 
   it("does not show a minus sign beside the label for money that the user owes", async () => {
     const wrapper = await mountLink(transaction([balance(ME, "-25.00"), balance("a", "25.00")]));
-    const amount = wrapper.findAll("p")[3];
-
-    expect(amount.text()).not.toContain("-");
+    expect(wrapper.text()).toContain(`group-detail-you-owe-label${formatCurrency(25, "USD")}`);
   });
 
   it("labels and formats money owed to the user", async () => {
     const wrapper = await mountLink(transaction([balance(ME, "25.00"), balance("a", "-25.00")]));
-    const parts = wrapper.findAll("p");
-
-    expect(parts[2].text()).toBe("group-detail-you-lent-label");
-    expect(parts[3].text()).toBe(formatCurrency(25, "USD"));
+    expect(wrapper.text()).toContain(`group-detail-you-lent-label${formatCurrency(25, "USD")}`);
   });
 
   it("shows no balance when the user is not in the split or has a zero balance", async () => {
     const notInSplit = await mountLink(transaction([balance("a", "25.00"), balance("b", "-25.00")]));
     const paidForSelf = await mountLink(transaction([balance(ME, "0.00")]));
 
-    expect(notInSplit.findAll("p")).toHaveLength(2);
-    expect(paidForSelf.findAll("p")).toHaveLength(2);
+    for (const row of [notInSplit, paidForSelf]) {
+      expect(row.text()).not.toMatch(/group-detail-you-(owe|lent)-label/);
+      expect(row.text()).not.toContain(formatCurrency(0, "USD"));
+    }
   });
 
   it("uses the amount as the name when the transaction has no name", async () => {

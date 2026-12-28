@@ -2,7 +2,7 @@
 import { PhCaretRight, PhCheckCircle, PhCircle } from "@phosphor-icons/vue";
 
 import Avatar from "@/components/Avatar/Avatar.vue";
-import { LIST_ROW_CLASS, LIST_ROW_TEXT } from "@/components/ListRow/list-row";
+import { LIST_ROW_CLASS } from "@/components/ListRow/list-row";
 import ListRowContent from "@/components/ListRow/ListRowContent.vue";
 import SButtonBase from "@/components/SButton/SButtonBase.vue";
 
@@ -53,9 +53,7 @@ defineEmits<{
             </span>
           </template>
           <template v-if="item.__typename === 'UserListItemGroup' && item.members.length" #subtitle>
-            <p :class="['truncate', LIST_ROW_TEXT.subtitle]">
-              {{ item.members.map((member) => member.userName).join(", ") }}
-            </p>
+            {{ item.members.map((member) => member.userName).join(", ") }}
           </template>
           <template #trailing>
             <SButtonBase size="sm" variant="ghost" icon-only aria-hidden="true">
@@ -82,7 +80,7 @@ defineEmits<{
 .fade {
   &-enter-active,
   &-leave-active {
-    transition: opacity 0.1s ease-in-out;
+    transition: opacity var(--motion-duration-feedback) var(--motion-easing-standard);
   }
   &-enter-from,
   &-leave-to {

@@ -149,10 +149,10 @@ describe("HomePage rows", () => {
     await flushPromises();
 
     const row = wrapper.findAllComponents(RouterLinkStub).find((link) => link.text().includes("Ski trip"))!;
-    const lines = row.findAll("p").filter((line) => /home-you-(lent|owe)/.test(line.text()));
+    const lines = row.findAll("p > span").filter((line) => /home-you-(lent|owe)/.test(line.text()));
 
-    expect(lines.map((line) => line.findAll("span")[0]?.text())).toEqual(["home-you-lent", "home-you-owe"]);
-    expect(lines[1]?.findAll("number-flow-vue")).toHaveLength(2);
+    expect(lines.map((line) => line.get("span").text())).toEqual(["home-you-lent", "home-you-owe"]);
+    expect(lines.map((line) => line.findAll("number-flow-vue").length)).toEqual([1, 2]);
   });
 
   it("says No expenses for a group with no expenses, and All settled up for a 0.00 balance", async () => {

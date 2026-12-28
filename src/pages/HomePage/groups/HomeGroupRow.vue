@@ -32,18 +32,18 @@ const { $t } = useFluent();
         <Avatar size="sm" :images="getGroupAvatarImages(group)" aria-hidden="true" />
       </template>
       <template #subtitle>
-        <p v-if="group.owedToMeBalances.length > 0" class="flex flex-wrap items-center gap-1">
+        <span v-if="group.owedToMeBalances.length > 0" class="flex flex-wrap items-center gap-1">
           <span :class="['whitespace-nowrap', LIST_ROW_TEXT.direction]">{{ $t("home-you-lent") }}</span>
           <AmountChip v-for="balance in group.owedToMeBalances" :key="balance.currency" tone="owed">
             <HomeAmount :amount="balance.amount" :currency="balance.currency" />
           </AmountChip>
-        </p>
-        <p v-if="group.owedByMeBalances.length > 0" class="flex flex-wrap items-center gap-1">
+        </span>
+        <span v-if="group.owedByMeBalances.length > 0" class="flex flex-wrap items-center gap-1">
           <span :class="['whitespace-nowrap', LIST_ROW_TEXT.direction]">{{ $t("home-you-owe") }}</span>
           <AmountChip v-for="balance in group.owedByMeBalances" :key="balance.currency" tone="owes">
             <HomeAmount :amount="balance.amount" :currency="balance.currency" />
           </AmountChip>
-        </p>
+        </span>
         <span v-if="group.settlementState === 'none'" :class="[LIST_ROW_TEXT.subtitle, 'font-medium']">
           {{ $t("home-no-expenses") }}
         </span>
