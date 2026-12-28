@@ -24,7 +24,7 @@ export const COMPONENT_RULES: Record<TransactionItemComponent, UsageRule> = {
     title: "A row that opens the transaction",
   },
   TransactionItemContent: {
-    rule: "The row does something else when the user presses it. SelectableTransactionItem on SettleUpPage puts it in a button that selects the transaction.",
+    rule: "Use when pressing the row runs an action other than opening the detail page. `SelectTransactionsPage` wraps it in `SelectableRow` to toggle selection.",
     title: "A row with another action",
   },
 };
@@ -36,7 +36,7 @@ export const LAYOUT_RULES: UsageRule[] = [
     title: "The parent is the row",
   },
   {
-    rule: "The default slot goes at the end of the row, after the balance. SelectableTransactionItem puts a check mark there.",
+    rule: "The default slot renders at the end of the row, after the balance. Rows wrapped in `SelectableRow` leave this slot empty because `SelectableRow` renders its own check mark.",
     title: "Slot",
   },
 ];
@@ -84,7 +84,7 @@ export const ACCESSIBILITY_NOTES: AccessibilityNote[] = [
     title: "Hover, press and reduced motion",
   },
   {
-    text: "A row in a button must give its state to a screen reader. SelectableTransactionItem uses `aria-pressed`, and its check marks have `aria-hidden`.",
+    text: "A row in a button must expose its state to screen readers. Wrapping `TransactionItemContent` in `SelectableRow` provides `aria-pressed` and an `aria-hidden` check mark.",
     title: "Selected state",
   },
   {

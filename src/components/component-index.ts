@@ -134,6 +134,12 @@ export const COMPONENT_INDEX: ComponentEntry[] = [
     use: "Interactive action buttons, icon buttons, and button-styled router links.",
   },
   {
+    components: ["SelectableRow"],
+    folder: "SelectableRow",
+    usage: "src/components/SelectableRow/selectable-row.usage.ts",
+    use: "Multi-select list row with a brand-tinted selected fill, brand title text, and a trailing check mark.",
+  },
+  {
     components: ["Sheet"],
     folder: "Sheet",
     usage: "src/components/Sheet/sheet.usage.ts",
