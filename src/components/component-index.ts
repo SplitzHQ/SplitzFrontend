@@ -18,6 +18,12 @@ export interface ComponentEntry {
 
 export const COMPONENT_INDEX: ComponentEntry[] = [
   {
+    components: ["AmountChip"],
+    folder: "AmountChip",
+    usage: "src/components/AmountChip/amount-chip.usage.ts",
+    use: "Show how much the user owes or is owed alongside a direction label.",
+  },
+  {
     components: ["AuthShell", "AuthStatusIcon", "PasswordChecklist"],
     folder: "AuthShell",
     usage: "src/components/AuthShell/auth-shell.usage.ts",
@@ -54,10 +60,10 @@ export const COMPONENT_INDEX: ComponentEntry[] = [
     use: "Icon or localized label for an expense category.",
   },
   {
-    components: ["HeaderMobileSecondary"],
+    components: ["HeaderMobileSecondary", "HomeHeader", "HomeSearchBar"],
     folder: "Header",
     usage: "src/components/Header/header.usage.ts",
-    use: "Top bar for secondary screens, containing the page `<h1>` plus optional back and close buttons.",
+    use: "Frosted top bars for signed-in pages: `HeaderMobileSecondary` for secondary screens (with page `<h1>`, optional back and close buttons) and `HomeHeader` (with `HomeSearchBar`) for the home page.",
   },
   {
     components: ["InvoiceStatusPill"],
@@ -76,6 +82,12 @@ export const COMPONENT_INDEX: ComponentEntry[] = [
     folder: "Layout",
     usage: "src/components/Layout/layout.usage.ts",
     use: "Signed-in page shell with a header slot and `<main>` landmark, plus `BottomAction` for fixed bottom action bars with progressive blur.",
+  },
+  {
+    components: ["ListRowContent"],
+    folder: "ListRow",
+    usage: "src/components/ListRow/list-row.usage.ts",
+    use: "Use `ListRowContent` for standard navigation rows. Reserve `LIST_ROW_CLASS` for its wrapper and `LIST_ROW_TEXT` for its content and slots.",
   },
   {
     components: ["Notice"],

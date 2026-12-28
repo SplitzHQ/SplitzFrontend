@@ -73,8 +73,8 @@ const setPaidBy = (memberId: string) => {
         class="flex items-center gap-3"
         @click="setPaidBy(member.id)"
       >
-        <Avatar aria-hidden="true" :images="[{ src: member.photo, alt: member.userName }]" size="sm" />
-        <div class="text-base font-semibold text-base-text-primary">{{ member.userName }}</div>
+        <Avatar aria-hidden="true" :images="[{ src: member.photo, alt: member.userName }]" size="xs" />
+        <div class="min-w-0 truncate text-base font-semibold text-base-text-primary">{{ member.userName }}</div>
       </button>
     </div>
   </Sheet>

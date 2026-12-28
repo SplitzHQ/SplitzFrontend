@@ -312,9 +312,9 @@ export const COMPONENT_TOKEN_RULES: Record<string, ComponentTokenRule> = {
     use: "Data colors: the main categories and the action tiles on the review page. See `src/components/Category/category.usage.ts`.",
   },
   row: {
-    avoid: "Do not use outside interactive list rows (`TRANSACTION_ROW_CLASS` or `GROUP_ROW_CLASS`).",
+    avoid: "Use only for hover and pressed states on interactive rows.",
     pattern: /^comp-row-/,
-    use: "Hover and pressed background of a shared list row, kept one step lighter than `base-bg-hover` so gray tiles and balance pills inside the row stay distinct.",
+    use: "Hover and pressed background of an interactive list row, kept one step lighter than `base-bg-hover` so gray tiles and balance pills inside the row stay distinct.",
   },
   searchFilter: {
     avoid: "Do not use outside the `HomePage` search filter button.",

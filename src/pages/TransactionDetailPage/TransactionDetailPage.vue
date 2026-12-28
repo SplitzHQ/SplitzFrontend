@@ -7,6 +7,7 @@ import { useRoute, useRouter } from "vue-router";
 
 import { GroupApi, TransactionApi } from "@/backend";
 import config from "@/backend/config";
+import AmountChip from "@/components/AmountChip/AmountChip.vue";
 import Avatar from "@/components/Avatar/Avatar.vue";
 import { categoryColorMap } from "@/components/Category/category-color";
 import CategoryIcon from "@/components/Category/CategoryIcon.vue";
@@ -113,7 +114,7 @@ async function handleDelete() {
     <template #header>
       <HeaderMobileSecondary :enable-back-button="true" :fallback="{ name: 'groupDetail', params: { groupId } }">
         <span v-if="group" class="flex items-center gap-2">
-          <Avatar aria-hidden="true" class="shrink-0" :images="avatarImages" size="xs" />
+          <Avatar aria-hidden="true" class="shrink-0" :images="avatarImages" size="title" />
           <span class="min-w-0">{{ group.name }}</span>
         </span>
       </HeaderMobileSecondary>
@@ -175,19 +176,20 @@ async function handleDelete() {
                   size="xs"
                 />
                 <div class="flex min-w-0 flex-1 flex-col">
-                  <p class="truncate text-base font-medium text-base-text-primary">
+                  <p class="truncate text-base font-semibold text-base-text-primary">
                     {{ entry.user.id === userStore.user?.id ? $t("new-expense-pronoun-you") : entry.user.userName }}
                   </p>
                 </div>
-                <div class="flex shrink-0 flex-col items-end">
-                  <p class="text-xs text-base-text-quaternary">
+                <div class="flex shrink-0 flex-col items-end gap-0.5">
+                  <p class="text-sm font-medium text-base-text-quaternary">
                     {{ Number(entry.balance) > 0 ? $t("transaction-detail-lent") : $t("transaction-detail-borrowed") }}
                   </p>
-                  <p
-                    class="text-sm font-medium"
-                    :class="Number(entry.balance) > 0 ? 'text-base-text-success' : 'text-base-text-error'"
-                  >
-                    {{ formatCurrency(Number(entry.balance), transaction.currency) }}
+                  <p class="flex">
+                    <AmountChip
+                      :tone="Number(entry.balance) > 0 ? 'owed' : 'owes'"
+                      :amount="entry.balance ?? 0"
+                      :currency="transaction.currency"
+                    />
                   </p>
                 </div>
               </div>

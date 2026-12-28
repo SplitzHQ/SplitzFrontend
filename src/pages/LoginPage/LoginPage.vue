@@ -114,7 +114,7 @@ async function isIdentityNotAllowedError(error: unknown): Promise<boolean> {
           id="email-address"
           v-model="email"
           name="email"
-          type="email"
+          type="text"
           autocomplete="email"
           inputmode="email"
           required

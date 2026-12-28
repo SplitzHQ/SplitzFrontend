@@ -4,6 +4,7 @@ import { useFluent } from "fluent-vue";
 import { useTemplateRef } from "vue";
 import { useRouter } from "vue-router";
 
+import HomeHeader from "@/components/Header/Mobile/Home/HomeHeader.vue";
 import Layout from "@/components/Layout/Layout.vue";
 import Notice from "@/components/Notice/Notice.vue";
 import SButton from "@/components/SButton/SButton.vue";
@@ -16,7 +17,6 @@ import HomeGroupsSkeleton from "@/pages/HomePage/groups/HomeGroupsSkeleton.vue";
 import HomeNoResults from "@/pages/HomePage/groups/HomeNoResults.vue";
 import HomeSortButton from "@/pages/HomePage/groups/HomeSortButton.vue";
 import HomeTotalBalance from "@/pages/HomePage/groups/HomeTotalBalance.vue";
-import HomeHeader from "@/pages/HomePage/header/HomeHeader.vue";
 import { useRouterHistoryStore } from "@/stores/routing-history";
 
 import { useHomeGroups } from "./use-home-groups";

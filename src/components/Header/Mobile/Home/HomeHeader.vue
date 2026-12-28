@@ -26,7 +26,7 @@ const { $t } = useFluent();
 /**
  * Tailwind classes applied to `SButtonBase` for the filter icon button inside `HomeSearchBar`: a small `ghost`
  * icon-only surface with a brand icon and translucent `comp-search-filter-*` fill (see "Search filter" in
- * `src/components/SButton/button.usage.ts`).
+ * `src/components/Header/header.usage.ts`).
  */
 const HOME_FILTER_BUTTON_CLASS =
   "bg-comp-search-filter-bg hover:bg-comp-search-filter-bg-hover active:bg-comp-search-filter-bg-pressed";

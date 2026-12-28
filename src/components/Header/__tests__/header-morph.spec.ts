@@ -6,7 +6,7 @@ import {
   stepSpring,
   type HeaderMorphGeometry,
   type SpringState,
-} from "@/pages/HomePage/header/header-morph";
+} from "@/components/Header/Mobile/Home/header-morph";
 
 /** Sample geometry: 39.3px search field beneath a 130px top bar, collapsing into a button at `(258, 78)`. */
 const SAMPLE_GEOMETRY: HeaderMorphGeometry = {

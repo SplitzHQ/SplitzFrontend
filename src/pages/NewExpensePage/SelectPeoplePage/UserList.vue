@@ -2,6 +2,8 @@
 import { PhCaretRight, PhCheckCircle, PhCircle } from "@phosphor-icons/vue";
 
 import Avatar from "@/components/Avatar/Avatar.vue";
+import { LIST_ROW_CLASS } from "@/components/ListRow/list-row";
+import ListRowContent from "@/components/ListRow/ListRowContent.vue";
 import SButtonBase from "@/components/SButton/SButtonBase.vue";
 
 import type { UserListItem } from "./types";
@@ -26,61 +28,49 @@ defineEmits<{
       <button
         v-for="item in items"
         :key="item.id"
-        class="flex cursor-pointer items-center gap-3 py-1 text-left"
-        @click="() => $emit('select', item.id)"
+        type="button"
+        :class="[LIST_ROW_CLASS, 'cursor-pointer focus-visible:outline-offset-2']"
+        :aria-pressed="item.__typename === 'UserListItemFriend' ? selectedItemsId.includes(item.id) : undefined"
+        @click="$emit('select', item.id)"
       >
-        <div class="flex flex-1 items-center gap-3">
-          <Avatar
-            v-if="item.__typename === 'UserListItemGroup'"
-            aria-hidden="true"
-            :images="item.members.map((member) => ({ src: member.photo, alt: member.userName }))"
-            size="xs"
-          />
-          <Avatar
-            v-else-if="item.__typename === 'UserListItemFriend'"
-            aria-hidden="true"
-            :images="[{ src: item.friendUser.photo, alt: item.friendUser.userName }]"
-            size="xs"
-          />
-          <div class="flex flex-1 flex-col justify-center gap-1">
-            <template v-if="item.__typename === 'UserListItemGroup'">
-              <div class="flex items-center gap-2">
-                <div class="text-base font-medium text-base-text-primary">
-                  {{ item.name }}
-                </div>
-              </div>
-              <div class="text-xs font-normal text-base-text-quinary">
-                {{ item.members.map((member) => member.userName).join(", ") }}
-              </div>
-            </template>
-            <div
-              v-else-if="item.__typename === 'UserListItemFriend'"
-              :class="[
-                'text-base font-medium text-base-text-primary',
-                selectedItemsId.some((id) => item.id === id) ? 'text-util-color-brand-500' : '',
-              ]"
-            >
+        <ListRowContent>
+          <template #leading>
+            <Avatar
+              aria-hidden="true"
+              :images="
+                (item.__typename === 'UserListItemGroup' ? item.members : [item.friendUser]).map((member) => ({
+                  src: member.photo,
+                  alt: member.userName,
+                }))
+              "
+              size="xs"
+            />
+          </template>
+          <template #title>
+            <template v-if="item.__typename === 'UserListItemGroup'">{{ item.name }}</template>
+            <span v-else :class="{ 'text-util-color-brand-500': selectedItemsId.includes(item.id) }">
               {{ item.friendUser.userName }}
-            </div>
-          </div>
-        </div>
-        <SButtonBase v-if="item.__typename === 'UserListItemFriend'" size="sm" variant="ghost" icon-only>
-          <template #icon-left>
-            <Transition name="fade">
-              <PhCheckCircle
-                v-if="selectedItemsId.some((id) => item.id === id)"
-                weight="fill"
-                class="absolute inset-0 size-full text-base-fg-brand"
-              />
-              <PhCircle v-else class="absolute inset-0" />
-            </Transition>
+            </span>
           </template>
-        </SButtonBase>
-        <SButtonBase v-else-if="item.__typename === 'UserListItemGroup'" size="sm" variant="ghost" icon-only>
-          <template #icon-left>
-            <PhCaretRight />
+          <template v-if="item.__typename === 'UserListItemGroup' && item.members.length" #subtitle>
+            {{ item.members.map((member) => member.userName).join(", ") }}
           </template>
-        </SButtonBase>
+          <template #trailing>
+            <SButtonBase size="sm" variant="ghost" icon-only aria-hidden="true">
+              <template #icon-left>
+                <PhCaretRight v-if="item.__typename === 'UserListItemGroup'" />
+                <Transition v-else name="fade">
+                  <PhCheckCircle
+                    v-if="selectedItemsId.includes(item.id)"
+                    weight="fill"
+                    class="absolute inset-0 size-full text-base-fg-brand"
+                  />
+                  <PhCircle v-else class="absolute inset-0" />
+                </Transition>
+              </template>
+            </SButtonBase>
+          </template>
+        </ListRowContent>
       </button>
     </div>
   </div>
@@ -90,7 +80,7 @@ defineEmits<{
 .fade {
   &-enter-active,
   &-leave-active {
-    transition: opacity 0.1s ease-in-out;
+    transition: opacity var(--motion-duration-feedback) var(--motion-easing-standard);
   }
   &-enter-from,
   &-leave-to {

@@ -46,7 +46,7 @@ export const PARTS: Record<NotificationPart, UsageRule> = {
     title: "NotificationBell",
   },
   NotificationItem: {
-    rule: "One row of activity. A tap marks it as read and opens its page. It shows the picture from the notification, or an icon tile.",
+    rule: "One row of activity. A tap marks it as read and opens its page. Shows the notification image or an icon tile. The row defines its own text styles. Read notifications have a quieter title.",
     title: "NotificationItem",
   },
   NotificationList: {

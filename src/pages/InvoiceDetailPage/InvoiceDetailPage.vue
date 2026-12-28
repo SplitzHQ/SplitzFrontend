@@ -145,7 +145,7 @@ async function undoPayment(settlementId: string) {
     <template #header>
       <HeaderMobileSecondary :enable-back-button="true" :fallback="{ name: 'groupDetail', params: { groupId } }">
         <span v-if="group" class="flex items-center gap-2">
-          <Avatar aria-hidden="true" class="shrink-0" :images="avatarImages" size="xs" />
+          <Avatar aria-hidden="true" class="shrink-0" :images="avatarImages" size="title" />
           <span class="min-w-0">{{ group.name }}</span>
         </span>
       </HeaderMobileSecondary>
@@ -168,11 +168,11 @@ async function undoPayment(settlementId: string) {
           <!-- Summary -->
           <div class="flex flex-col items-center gap-3 pt-4">
             <div
-              class="flex size-16 items-center justify-center rounded-2xl transition-colors duration-200"
+              class="flex size-16 items-center justify-center rounded-2xl transition-colors duration-state"
               :class="isSettled ? 'bg-util-color-success-50' : 'bg-util-color-yellow-50'"
             >
               <PhFileText
-                class="icon-8 transition-colors duration-200"
+                class="icon-8 transition-colors duration-state"
                 :class="isSettled ? 'text-util-color-success-600' : 'text-util-color-yellow-600'"
               />
             </div>
@@ -313,8 +313,8 @@ async function undoPayment(settlementId: string) {
 .swap-enter-active,
 .swap-leave-active {
   transition:
-    opacity 0.15s ease,
-    transform 0.15s cubic-bezier(0.22, 1, 0.36, 1);
+    opacity var(--motion-duration-feedback) var(--motion-easing-standard),
+    transform var(--motion-duration-feedback) var(--motion-easing-enter);
 }
 
 .swap-enter-from,
@@ -327,8 +327,8 @@ async function undoPayment(settlementId: string) {
 .list-enter-active,
 .list-leave-active {
   transition:
-    transform 0.25s ease,
-    opacity 0.2s ease;
+    transform var(--motion-duration-container) var(--motion-easing-standard),
+    opacity var(--motion-duration-state) var(--motion-easing-standard);
 }
 
 .list-enter-from {
@@ -352,7 +352,7 @@ async function undoPayment(settlementId: string) {
   .list-move,
   .list-enter-active,
   .list-leave-active {
-    transition: opacity 0.15s ease;
+    transition: opacity var(--motion-duration-feedback) var(--motion-easing-standard);
   }
 
   .swap-enter-from,

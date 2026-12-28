@@ -58,17 +58,21 @@ export const SIZE_GUIDE: Record<AvatarSize, AvatarSizeRule> = {
     rule: "A chooser with the name below the avatar, or the hero avatar of a page.",
   },
   sm: {
-    callers: "HomePage group rows, MarkPaidSheet, PaidByButton, UserItem, RequestCard on ProfilePage",
-    rule: "Group rows on `HomePage` (matching the dimensions of a transaction tile), or a person in a split or payment row with extra vertical space or a stacked label.",
+    callers: "HomePage group rows, MarkPaidSheet, UserItem, RequestCard on ProfilePage",
+    rule: "Navigation list rows such as `HomePage` group rows (matching the dimensions of a transaction tile), or a person in a split or payment row with extra vertical space or a stacked label. See `src/components/ListRow/list-row.usage.ts`.",
+  },
+  title: {
+    callers: "Header titles of GroupDetailPage, InvoiceDetailPage, and TransactionDetailPage",
+    rule: "Avatar placed beside a secondary page title. Sized smaller than the back button so the page name stays prominent. Supports multi-member grids.",
   },
   xs: {
     callers:
-      "NotificationItem, RequestCard in AvatarMenu, the header titles of GroupDetailPage, InvoiceDetailPage and TransactionDetailPage, GroupCard, InviteFriendsSheet, UserList, the friend rows of ProfilePage, the rows of InvoiceDetailPage and TransactionDetailPage",
-    rule: "A list row, a header title or a compact card. This is the usual size.",
+      "NotificationItem, RequestCard in AvatarMenu, GroupCard, InviteFriendsSheet, UserList, PaidByButton, friend rows on ProfilePage, and split rows on InvoiceDetailPage and TransactionDetailPage",
+    rule: "Person rows, notification rows, split rows, and compact cards. This is the default list-row avatar size.",
   },
   xxs: {
-    callers: "UserTag, with one picture",
-    rule: "A chip with a name. Use one picture only.",
+    callers: "UserTag and BalanceCard member rows (single picture only)",
+    rule: "Inline name chips or compact card lines such as `BalanceCard` member rows. Single picture only.",
   },
 };
 
@@ -79,7 +83,7 @@ export const GROUP_RULES: UsageRule[] = [
     title: "Four pictures",
   },
   {
-    rule: "Multi-member grids are supported at `xs`, `sm` (`HomePage` group rows), and `lg`. Never render a grid at `xxs`, where individual tiles are too small to read.",
+    rule: "Multi-member grids are supported at `title`, `xs`, `sm` (`HomePage` group rows), and `lg`. Never render a grid at `xxs`, where individual tiles are too small to read.",
     title: "Sizes",
   },
   {
@@ -176,6 +180,5 @@ export const OPEN_QUESTIONS = [
   "Must the field `alt` get a new name? It now also sets the initial and the color.",
   "Must an avatar be hidden from a screen reader by default? Each caller has a visible name or a labeled parent, so each caller must now add `aria-hidden`. A default would remove that work, but a new caller with no name would then have no name.",
   "Must the size names change? An `xs` avatar has the height of an `md` button, and an `sm` avatar is taller than an `sm` button. The same word gives two heights.",
-  "Must an avatar and a tile have one size in a list? A transaction tile (TransactionItemContent), an invoice tile (InvoiceItem) and an `sm` avatar have one size and one radius. A list row avatar and the NotificationItem tile are smaller.",
   "Must GroupCard, FrequentSelectionList and UserList use the group photo? They always show the members. HomePage and the page headers show the group photo when the group has one, so one group can have two pictures.",
 ];

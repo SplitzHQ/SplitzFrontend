@@ -103,10 +103,10 @@ async function send() {
           size="xs"
         />
         <span class="flex min-w-0 flex-1 flex-col">
-          <span class="truncate text-base font-medium text-base-text-primary">
+          <span class="truncate text-base font-semibold text-base-text-primary">
             {{ friend.remark || friend.friendUser.userName }}
           </span>
-          <span v-if="friend.pending" class="text-xs text-base-text-quaternary">
+          <span v-if="friend.pending" class="text-sm text-base-text-quaternary">
             {{ $t("group-invite-pending") }}
           </span>
         </span>

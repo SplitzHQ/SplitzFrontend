@@ -65,9 +65,10 @@ function unpinPageLayer(element: Element): void {
  * Reads the vertical scroll offset for the page containing `element`.
  * While `usePageTransition` pins the enclosing `.page` wrapper as `position: fixed`, `window.scrollY` no longer
  * reflects that page's scroll position, so this reads the wrapper's `scrollTop` instead.
+ * @param referenceElement An element inside the current page so it can find the correct `.page` wrapper.
  */
-export function getPageScrollState(element: Element | null | undefined): PageScrollState {
-  const pageElement = element?.closest<HTMLElement>(".page");
+export function getPageScrollState(referenceElement: Element | null | undefined): PageScrollState {
+  const pageElement = referenceElement?.closest<HTMLElement>(".page");
   if (pageElement?.style.position === "fixed") {
     return { isPinned: true, scrollTop: pageElement.scrollTop };
   }
