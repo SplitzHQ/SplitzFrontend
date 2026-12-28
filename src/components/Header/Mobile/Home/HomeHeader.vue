@@ -1,10 +1,11 @@
 <script setup lang="ts">
 import { PhMagnifyingGlass, PhSlidersHorizontal } from "@phosphor-icons/vue";
 import { useFluent } from "fluent-vue";
-import { useTemplateRef, type ComponentPublicInstance } from "vue";
+import { computed, useTemplateRef, type ComponentPublicInstance } from "vue";
 
 import BrandHomeLogo from "@/components/BrandWordmark/BrandHomeLogo.vue";
 import AvatarMenu from "@/components/Notification/AvatarMenu.vue";
+import NotificationBadge from "@/components/Notification/NotificationBadge.vue";
 import NotificationBell from "@/components/Notification/NotificationBell.vue";
 import { BUTTON_ROOT_CLASS } from "@/components/SButton/button";
 import SButtonBase from "@/components/SButton/SButtonBase.vue";
@@ -21,14 +22,31 @@ import { FROSTED_HEADER_BG, useHeaderCollapse } from "./use-header-collapse";
  */
 const keyword = defineModel<string>({ default: "" });
 
+export interface HomeHeaderProps {
+  /**
+   * Number of active filters. When greater than zero, the filter button switches to a secondary brand fill and shows
+   * a brand count badge.
+   */
+  filterCount?: number;
+}
+
+const { filterCount = 0 } = defineProps<HomeHeaderProps>();
+
+const emit = defineEmits<{
+  /** Fires when the user taps the filter button inside the search field. */
+  openFilter: [];
+}>();
+
 const { $t } = useFluent();
 
+const isFilterActive = computed(() => filterCount > 0);
+
 /**
- * Tailwind classes applied to `SButtonBase` for the filter icon button inside `HomeSearchBar`: a small `ghost`
- * icon-only surface with a brand icon and translucent `comp-search-filter-*` fill (see "Search filter" in
- * `src/components/Header/header.usage.ts`).
+ * Resting surface classes for the idle filter button inside `HomeSearchBar`.
+ * When a filter is active, `SButtonBase` uses `variant="secondary"` instead, which supplies the matching brand fill
+ * and primary icon color directly (see "Search filter" in `src/components/Header/header.usage.ts`).
  */
-const HOME_FILTER_BUTTON_CLASS =
+const HOME_FILTER_BUTTON_IDLE_CLASS =
   "bg-comp-search-filter-bg hover:bg-comp-search-filter-bg-hover active:bg-comp-search-filter-bg-pressed";
 
 const headerRoot = useTemplateRef<HTMLElement>("headerRoot");
@@ -110,9 +128,14 @@ const {
         </span>
         <span data-morph="filter" class="absolute top-0 left-0 flex">
           <button type="button" :class="BUTTON_ROOT_CLASS" tabindex="-1">
-            <SButtonBase variant="ghost" size="sm" icon-only :class="HOME_FILTER_BUTTON_CLASS">
+            <SButtonBase
+              :variant="isFilterActive ? 'secondary' : 'ghost'"
+              size="sm"
+              icon-only
+              :class="isFilterActive ? undefined : HOME_FILTER_BUTTON_IDLE_CLASS"
+            >
               <template #icon-left>
-                <PhSlidersHorizontal class="text-base-fg-brand" />
+                <PhSlidersHorizontal :class="isFilterActive ? undefined : 'text-base-fg-brand'" />
               </template>
             </SButtonBase>
           </button>
@@ -153,13 +176,29 @@ const {
     >
       <HomeSearchBar v-model="keyword">
         <template #action>
-          <button type="button" :class="BUTTON_ROOT_CLASS" :aria-label="$t('home-filter')">
-            <SButtonBase variant="ghost" size="sm" icon-only :class="HOME_FILTER_BUTTON_CLASS">
-              <template #icon-left>
-                <PhSlidersHorizontal class="text-base-fg-brand" />
-              </template>
-            </SButtonBase>
-          </button>
+          <!-- Keep a relative wrapper so `NotificationBadge` anchors to the button corner. -->
+          <div class="relative flex">
+            <button
+              type="button"
+              :class="BUTTON_ROOT_CLASS"
+              :aria-label="$t('home-filter-button', { count: filterCount })"
+              aria-haspopup="dialog"
+              data-testid="home-filter"
+              @click="emit('openFilter')"
+            >
+              <SButtonBase
+                :variant="isFilterActive ? 'secondary' : 'ghost'"
+                size="sm"
+                icon-only
+                :class="isFilterActive ? undefined : HOME_FILTER_BUTTON_IDLE_CLASS"
+              >
+                <template #icon-left>
+                  <PhSlidersHorizontal :class="isFilterActive ? undefined : 'text-base-fg-brand'" />
+                </template>
+              </SButtonBase>
+            </button>
+            <NotificationBadge :count="filterCount" tone="brand" class="-top-1 -right-1" />
+          </div>
         </template>
       </HomeSearchBar>
     </div>

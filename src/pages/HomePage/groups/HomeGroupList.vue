@@ -11,14 +11,18 @@ import type { HomeGroupSummary } from "@/pages/HomePage/balances";
 import HomeGroupRow from "./HomeGroupRow.vue";
 
 /**
- * Animated list of group rows on `HomePage`, followed by a trailing Create group action row.
- * Pins leaving rows to their pre-removal `offsetTop` so multiple rows leaving during search filtering fade out in place.
+ * Animated list of group rows on `HomePage`, optionally followed by a trailing Create group action row.
+ * Pins leaving rows to their pre-removal `offsetTop` so multiple rows leaving during search or filter updates fade out in place.
  */
 export interface HomeGroupListProps {
   groups: readonly HomeGroupSummary[];
+  /** Shows the trailing Create group row. Hidden while a filter is active because it is not a matching group. */
+  showCreateGroup?: boolean;
 }
 
-const props = defineProps<HomeGroupListProps>();
+const props = withDefaults(defineProps<HomeGroupListProps>(), {
+  showCreateGroup: true,
+});
 
 const emit = defineEmits<{
   createGroup: [];
@@ -56,8 +60,8 @@ function pinLeavingRow(row: Element): void {
       <HomeGroupRow :group="group" />
     </li>
 
-    <!-- Trailing Create group row keeps group creation accessible once `HomeEmptyState` is no longer shown. -->
-    <li key="create-group">
+    <!-- Trailing Create group row keeps group creation reachable when unfiltered. -->
+    <li v-if="showCreateGroup" key="create-group">
       <RouterLink
         :to="{ name: 'createGroup' }"
         :class="LIST_ROW_CLASS"

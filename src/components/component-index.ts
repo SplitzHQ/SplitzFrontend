@@ -60,6 +60,12 @@ export const COMPONENT_INDEX: ComponentEntry[] = [
     use: "Icon or localized label for an expense category.",
   },
   {
+    components: ["FilterPill"],
+    folder: "FilterPill",
+    usage: "src/components/FilterPill/filter-pill.usage.ts",
+    use: "Rounded choice button for filtering or sorting: a `sm` pill above a list that opens a sheet, or a `md` option inside that sheet.",
+  },
+  {
     components: ["HeaderMobileSecondary", "HomeHeader", "HomeSearchBar"],
     folder: "Header",
     usage: "src/components/Header/header.usage.ts",

@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { nextTick } from "vue";
 
 import { GroupApi, type GroupBalanceDto, type GroupDto } from "@/backend";
+import { activeHomeFilter } from "@/pages/HomePage/filters";
 import HomePage from "@/pages/HomePage/HomePage.vue";
 import { useRouterHistoryStore } from "@/stores/routing-history";
 import { useUserStore } from "@/stores/user";
@@ -13,6 +14,7 @@ const getGroups = vi.spyOn(GroupApi.prototype, "getGroups");
 
 beforeEach(() => {
   localStorage.clear();
+  activeHomeFilter.value = "all";
   getGroups.mockReset().mockResolvedValue([makeGroup("Paris trip")]);
 });
 enableAutoUnmount(afterEach);
@@ -21,12 +23,17 @@ const NEW_USER_TITLE = "home-empty-state-title";
 const NO_RESULTS_CLEAR = '[data-testid="home-no-results-clear"]';
 const LOAD_ERROR = '[data-testid="home-load-error"]';
 const SKELETON = '[data-testid="home-groups-skeleton"]';
-const SORT_BUTTON = '[data-testid="home-sort"]';
+const FILTER_BUTTON = '[data-testid="home-filter"]';
+const FILTER_PILLS = '[data-testid="home-filter-pills"]';
 const TOTAL_BALANCE = '[data-testid="home-total-balance"]';
 
 vi.mock("fluent-vue", () => ({
   useFluent: () => ({
-    $t: (key: string, args?: { keyword?: string }) => (args?.keyword ? `${key} ${args.keyword}` : key),
+    $t: (key: string, args?: { count?: number; keyword?: string }) => {
+      if (args?.keyword) return `${key} ${args.keyword}`;
+      if (args?.count !== undefined) return `${key} ${args.count}`;
+      return key;
+    },
   }),
 }));
 
@@ -190,7 +197,7 @@ describe("HomePage rows", () => {
     expect(wrapper.get(TOTAL_BALANCE).element.tagName).toBe("DIV");
   });
 
-  it("sorts the rows by the pick of the sort button", async () => {
+  it("sorts the rows from the filter sheet and keeps the sheet open", async () => {
     getGroups.mockResolvedValueOnce([makeGroup("Bali", 2), makeGroup("Aaron", 5), makeGroup("Camping", 1)]);
     const wrapper = mountPage();
     await flushPromises();
@@ -198,18 +205,19 @@ describe("HomePage rows", () => {
 
     expect(rowNames(wrapper, names)).toEqual(["Camping", "Bali", "Aaron"]);
 
-    await wrapper.get(SORT_BUTTON).trigger("click");
-    await flushPromises();
-    // The sheet renders in a portal on the body, so the option is outside the wrapper.
-    document.querySelector<HTMLButtonElement>('[data-sort="name"]')!.click();
+    await openFilterSheet(wrapper);
+    sheetButton('[data-sort="name"]').click();
     await flushPromises();
 
     expect(rowNames(wrapper, names)).toEqual(["Aaron", "Bali", "Camping"]);
     expect(localStorage.getItem("home-group-sort")).toBe("name");
+    expect(document.querySelector('[data-sort="name"]')?.getAttribute("aria-checked")).toBe("true");
   });
 
   it.each([
     ["name", ["Aaron", "Bali"]],
+    // "unsettled" was retired when the "Not settled" filter replaced it.
+    ["unsettled", ["Bali", "Aaron"]],
     ["owed", ["Bali", "Aaron"]],
   ])("uses the stored sort %s or falls back to recent", async (storedSort, expected) => {
     getGroups.mockResolvedValueOnce([makeGroup("Bali", 2), makeGroup("Aaron", 5)]);
@@ -218,6 +226,137 @@ describe("HomePage rows", () => {
     await flushPromises();
 
     expect(rowNames(wrapper, ["Aaron", "Bali"])).toEqual(expected);
+  });
+});
+
+/** Opens the full filter-and-sort sheet from the search field button. */
+async function openFilterSheet(wrapper: ReturnType<typeof mountPage>) {
+  await wrapper.get(FILTER_BUTTON).trigger("click");
+  await flushPromises();
+}
+
+/** Returns a button inside the open sheet portal mounted on `document.body`. */
+function sheetButton(selector: string) {
+  const button = document.querySelector<HTMLButtonElement>(selector);
+  if (!button) throw new Error(`No ${selector} in the sheet`);
+  return button;
+}
+
+/** Returns the numeric group count shown inside a filter tile. */
+function tileCount(filter: string) {
+  return sheetButton(`[data-filter="${filter}"]`).textContent?.replace(/\D/g, "");
+}
+
+/** Mounts `HomePage` with one owed group, one owing group, and one settled group. */
+function mountFilteredPage() {
+  const pinia = createPinia();
+  useUserStore(pinia).user = { id: "me" } as never;
+  const owed = { ...makeGroup("Owed", 1), balances: [myBalance("Owed", "20", "USD")] };
+  const owes = { ...makeGroup("Owes", 2), balances: [myBalance("Owes", "-5", "USD")] };
+  const even = { ...makeGroup("Even", 3), balances: [myBalance("Even", "0", "USD")] };
+  getGroups.mockResolvedValueOnce([owed, owes, even]);
+  return mountPage(pinia);
+}
+
+describe("HomePage filter", () => {
+  const names = ["Owed", "Owes", "Even"];
+
+  it("keeps the pill row inert and shows zero active filters when no filter is selected", async () => {
+    const wrapper = mountFilteredPage();
+    await flushPromises();
+
+    expect(wrapper.get(FILTER_PILLS).find("[inert]").exists()).toBe(true);
+    expect(wrapper.get(FILTER_BUTTON).attributes("aria-label")).toBe("home-filter-button 0");
+    expect(rowNames(wrapper, names)).toEqual(["Owed", "Owes", "Even"]);
+  });
+
+  it("filters matching groups, reveals the sort and filter pills, and hides Create group", async () => {
+    const wrapper = mountFilteredPage();
+    await flushPromises();
+
+    await openFilterSheet(wrapper);
+    sheetButton('[data-filter="owe"]').click();
+    await flushPromises();
+
+    expect(rowNames(wrapper, names)).toEqual(["Owes"]);
+    expect(wrapper.get(FILTER_PILLS).find("[inert]").exists()).toBe(false);
+    expect(wrapper.get(FILTER_BUTTON).attributes("aria-label")).toBe("home-filter-button 1");
+    const pills = wrapper.get(FILTER_PILLS).findAll("button");
+    expect(pills.map((pill) => pill.attributes("data-testid"))).toEqual(["home-sort-pill", "home-filter-pill"]);
+    expect(pills[1]?.text()).toBe("home-filter-owe");
+    expect(wrapper.find('[data-testid="home-create-group"]').exists()).toBe(false);
+  });
+
+  it("displays the matching group count inside each filter tile", async () => {
+    const wrapper = mountFilteredPage();
+    await flushPromises();
+
+    await openFilterSheet(wrapper);
+
+    expect(["all", "unsettled", "owed", "owe"].map(tileCount)).toEqual(["3", "2", "1", "1"]);
+  });
+
+  it("shows Clear in the full sheet only when a filter is active and preserves the sort", async () => {
+    localStorage.setItem("home-group-sort", "name");
+    const wrapper = mountFilteredPage();
+    await flushPromises();
+    await openFilterSheet(wrapper);
+
+    expect(document.querySelector('[data-testid="home-filter-clear"]')).toBeNull();
+
+    sheetButton('[data-filter="owed"]').click();
+    await flushPromises();
+    sheetButton('[data-testid="home-filter-clear"]').click();
+    await flushPromises();
+
+    expect(rowNames(wrapper, names)).toEqual(["Even", "Owed", "Owes"]);
+    expect(localStorage.getItem("home-group-sort")).toBe("name");
+  });
+
+  it("opens a single-section sheet from a pill and closes it after choosing an option", async () => {
+    activeHomeFilter.value = "owe";
+    const wrapper = mountFilteredPage();
+    await flushPromises();
+
+    await wrapper.get('[data-testid="home-filter-pill"]').trigger("click");
+    await flushPromises();
+
+    expect(document.querySelector("[data-sort]")).toBeNull();
+    sheetButton('[data-filter="owed"]').click();
+    await flushPromises();
+
+    expect(rowNames(wrapper, names)).toEqual(["Owed"]);
+    expect(document.querySelector("[data-filter]")).toBeNull();
+  });
+
+  it("shows the filter empty state alongside the total balance and clears the filter on tap", async () => {
+    const pinia = createPinia();
+    useUserStore(pinia).user = { id: "me" } as never;
+    getGroups.mockResolvedValueOnce([{ ...makeGroup("Even"), balances: [myBalance("Even", "0", "USD")] }]);
+    activeHomeFilter.value = "owe";
+    const wrapper = mountPage(pinia);
+    await flushPromises();
+
+    expect(wrapper.text()).toContain("home-filter-empty-owe");
+    expect(wrapper.find(TOTAL_BALANCE).exists()).toBe(true);
+    expect(wrapper.findAll('[role="status"]').map((status) => status.text())).toContain("home-filter-empty-owe");
+
+    await wrapper.get(NO_RESULTS_CLEAR).trigger("click");
+
+    expect(activeHomeFilter.value).toBe("all");
+    expect(wrapper.text()).toContain("Even");
+  });
+
+  it("preserves the active filter when HomePage remounts", async () => {
+    activeHomeFilter.value = "owed";
+    const firstMount = mountFilteredPage();
+    await flushPromises();
+    firstMount.unmount();
+
+    const secondMount = mountFilteredPage();
+    await flushPromises();
+
+    expect(rowNames(secondMount, names)).toEqual(["Owed"]);
   });
 });
 
@@ -232,7 +371,7 @@ describe("HomePage search states", () => {
     expect(wrapper.findAll('[role="status"]').map((status) => status.text())).toContain("home-no-results-title zzz");
     expect(wrapper.text()).not.toContain(NEW_USER_TITLE);
     expect(wrapper.find('[data-testid="home-create-group"]').exists()).toBe(true);
-    expect(wrapper.find(SORT_BUTTON).exists()).toBe(false);
+    expect(wrapper.find(FILTER_PILLS).exists()).toBe(false);
   });
 
   it("shows the group and no no-result state when the search finds a group", async () => {
@@ -243,7 +382,7 @@ describe("HomePage search states", () => {
 
     expect(wrapper.find(NO_RESULTS_CLEAR).exists()).toBe(false);
     expect(wrapper.text()).toContain("Paris trip");
-    expect(wrapper.find(SORT_BUTTON).exists()).toBe(true);
+    expect(wrapper.find(FILTER_PILLS).exists()).toBe(true);
   });
 
   it("treats a keyword of only spaces as no search", async () => {

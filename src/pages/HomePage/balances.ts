@@ -34,8 +34,8 @@ export interface HomeGroupSummary extends GroupDto, HomeGroupBalanceSummary {
   owedToMeBalances: readonly HomeBalance[];
 }
 
-/** Group-list sort options in the order shown in `HomeSortButton`. */
-export const HOME_SORTS = ["recent", "unsettled", "amount", "name"] as const;
+/** Group-list sort options in the order shown in `HomeFilterSheet`. */
+export const HOME_SORTS = ["recent", "amount", "name"] as const;
 export type HomeSort = (typeof HOME_SORTS)[number];
 
 /**
@@ -171,10 +171,6 @@ export function sortGroups<T extends HomeGroupBalanceSummary>(groups: readonly T
       return byRecency;
     case "name":
       return byRecency.sort((a, b) => nameCollator.compare(a.name, b.name));
-    case "unsettled": {
-      const getSettlementRank = (group: T) => (group.settlementState === null ? 0 : 1);
-      return byRecency.sort((a, b) => getSettlementRank(a) - getSettlementRank(b));
-    }
     case "amount": {
       // `byRecency` is already ordered newest-first, so currency-frequency ties break by recency.
       const primaryCurrency = findMostFrequentCurrency(byRecency);

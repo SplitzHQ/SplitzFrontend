@@ -125,10 +125,6 @@ describe("sortGroups", () => {
     expect(groupNames(sortGroups(groups, "recent"))).toEqual(["Roommates", "Lisbon", "Camping", "Office", "bali"]);
   });
 
-  it("places unsettled groups ahead of settled ones while preserving recency within each bucket", () => {
-    expect(groupNames(sortGroups(groups, "unsettled"))).toEqual(["Roommates", "Lisbon", "Office", "bali", "Camping"]);
-  });
-
   it("orders by primary-currency balance magnitude, then non-primary open balances, then settled groups", () => {
     // USD is the most frequent currency; Lisbon only has EUR so it trails USD groups, and Camping is settled.
     expect(groupNames(sortGroups(groups, "amount"))).toEqual(["Roommates", "bali", "Office", "Lisbon", "Camping"]);

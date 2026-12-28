@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { PhPlus } from "@phosphor-icons/vue";
 import { useFluent } from "fluent-vue";
-import { useTemplateRef } from "vue";
+import { computed, shallowRef, useTemplateRef } from "vue";
 import { useRouter } from "vue-router";
 
 import HomeHeader from "@/components/Header/Mobile/Home/HomeHeader.vue";
@@ -12,10 +12,12 @@ import SIconButton from "@/components/SButton/SIconButton.vue";
 import { useStatusBarTopColor } from "@/libs/status-bar-color";
 import { useLoadFeedback } from "@/libs/use-load-feedback";
 import HomeEmptyState from "@/pages/HomePage/empty-state/HomeEmptyState.vue";
+import { HOME_FILTER_EMPTY_LABEL_IDS } from "@/pages/HomePage/filters";
+import HomeFilterPills from "@/pages/HomePage/groups/HomeFilterPills.vue";
+import HomeFilterSheet, { type HomeFilterSheetMode } from "@/pages/HomePage/groups/HomeFilterSheet.vue";
 import HomeGroupList from "@/pages/HomePage/groups/HomeGroupList.vue";
 import HomeGroupsSkeleton from "@/pages/HomePage/groups/HomeGroupsSkeleton.vue";
 import HomeNoResults from "@/pages/HomePage/groups/HomeNoResults.vue";
-import HomeSortButton from "@/pages/HomePage/groups/HomeSortButton.vue";
 import HomeTotalBalance from "@/pages/HomePage/groups/HomeTotalBalance.vue";
 import { useRouterHistoryStore } from "@/stores/routing-history";
 
@@ -27,21 +29,37 @@ const { $t } = useFluent();
 const router = useRouter();
 const routerHistoryStore = useRouterHistoryStore();
 
-const {
-  currencyTotals,
-  hasGroups,
-  isRetrying,
-  primaryCurrency,
-  refreshGroups,
-  searchKeyword,
-  selectedSort,
-  showEmptyState,
-  showErrorState,
-  showLoadingState,
-  showNoResults,
-  trimmedKeyword,
-  visibleGroups,
-} = useHomeGroups();
+const { balances, filters, isRetrying, noResults, pageState, refreshGroups, search, visibleGroups } = useHomeGroups();
+
+const isFilterSheetOpen = shallowRef(false);
+const filterSheetMode = shallowRef<HomeFilterSheetMode>("all");
+
+/** Opens the filter sheet in full mode from the search bar, or focused on one section from a pill. */
+function openFilterSheet(mode: HomeFilterSheetMode): void {
+  filterSheetMode.value = mode;
+  isFilterSheetOpen.value = true;
+}
+
+/** Resolved message and reset action shown when search or filtering hides all groups. */
+const noResultsBanner = computed(() => {
+  const state = noResults.value;
+  if (!state) return null;
+  if (state.kind === "search") {
+    return {
+      clear: search.clear,
+      clearLabel: $t("home-button-clear-search"),
+      description: $t("home-no-results-description"),
+      kind: "search" as const,
+      title: $t("home-no-results-title", { keyword: state.keyword }),
+    };
+  }
+  return {
+    clear: filters.clear,
+    clearLabel: $t("home-button-clear-filter"),
+    kind: "filter" as const,
+    title: $t(HOME_FILTER_EMPTY_LABEL_IDS[state.filter]),
+  };
+});
 
 const content = useTemplateRef<HTMLElement>("content");
 const { announcement, retry } = useLoadFeedback({
@@ -51,8 +69,18 @@ const { announcement, retry } = useLoadFeedback({
     loaded: () => $t("home-status-loaded"),
     loading: () => $t("home-status-loading"),
   },
-  phase: () => (showLoadingState.value || isRetrying.value ? "loading" : showErrorState.value ? "failed" : "ready"),
+  phase: () =>
+    pageState.value === "loading" || isRetrying.value ? "loading" : pageState.value === "error" ? "failed" : "ready",
 });
+
+/**
+ * Skips waiting for child CSS transitions when an empty-result block unmounts.
+ * Without a `@leave` callback that calls `done`, Vue waits on transition styles inside the block, which leaves the
+ * empty state briefly stacked above returning group rows.
+ */
+function leaveImmediately(_el: Element, done: () => void): void {
+  done();
+}
 
 function navigateToAddExpense(): void {
   routerHistoryStore.takeSnapshot();
@@ -68,15 +96,14 @@ function navigateToCreateGroup(): void {
 <template>
   <Layout>
     <template #header>
-      <HomeHeader v-model="searchKeyword" />
+      <HomeHeader v-model="search.keyword" :filter-count="filters.activeCount" @open-filter="openFilterSheet('all')" />
     </template>
 
     <template #default="layoutAttrs">
       <div v-bind="layoutAttrs" class="flex flex-col">
         <!--
-          The floating button records an expense. A person with no groups does not get it: the empty state has its own
-          main button, and with no friends the next page has nobody to pick. The button shows during the first load, so
-          it does not appear late for a person who has groups. It fades out when the load finds no group.
+          Floating button to record a new expense. Hidden when the user has no groups because `HomeEmptyState` shows
+          its own primary action. Kept visible during the initial load so returning users do not see it pop in late.
         -->
         <Transition
           enter-active-class="transition-opacity duration-state ease-enter"
@@ -85,7 +112,7 @@ function navigateToCreateGroup(): void {
           leave-to-class="opacity-0"
         >
           <SIconButton
-            v-if="!showEmptyState"
+            v-if="pageState !== 'empty'"
             variant="primary"
             size="xl"
             class="fixed right-safe-5 bottom-safe-12 z-10"
@@ -96,9 +123,16 @@ function navigateToCreateGroup(): void {
           </SIconButton>
         </Transition>
 
-        <p role="status" class="sr-only">
-          {{ showNoResults ? $t("home-no-results-title", { keyword: trimmedKeyword }) : "" }}
-        </p>
+        <!-- Renders inside a portal, so its position here does not affect page flow. -->
+        <HomeFilterSheet
+          v-model:open="isFilterSheetOpen"
+          v-model:filter="filters.selected"
+          v-model:sort="filters.sort"
+          :mode="filterSheetMode"
+          :counts="filters.counts"
+        />
+
+        <p role="status" class="sr-only">{{ noResultsBanner?.title ?? "" }}</p>
         <p role="status" class="sr-only">{{ announcement }}</p>
 
         <!--
@@ -111,39 +145,69 @@ function navigateToCreateGroup(): void {
             enter-from-class="opacity-0"
             enter-to-class="opacity-100"
           >
-            <!--
-              `pb-28` clears the floating `+` button; `pt-4` above and `pb-3` below `HomeTotalBalance` optically center
-              spacing against the 32px-tall `HomeSortButton` row.
-            -->
-            <div v-if="hasGroups" class="flex flex-col pb-28" :class="showNoResults ? 'gap-1 pt-3' : 'pt-4'">
+            <!-- `pb-28` keeps the last row clear of the floating `+` button. -->
+            <div
+              v-if="pageState === 'ready'"
+              class="flex flex-col pb-28"
+              :class="noResultsBanner?.kind === 'search' ? 'gap-1 pt-3' : 'pt-4'"
+            >
               <Transition
                 enter-active-class="transition-opacity duration-state ease-enter"
                 enter-from-class="opacity-0"
+                @leave="leaveImmediately"
               >
-                <HomeNoResults v-if="showNoResults" :keyword="trimmedKeyword" @clear="searchKeyword = ''" />
+                <HomeNoResults
+                  v-if="noResultsBanner?.kind === 'search'"
+                  kind="search"
+                  :title="noResultsBanner.title"
+                  :description="noResultsBanner.description"
+                  :clear-label="noResultsBanner.clearLabel"
+                  @clear="noResultsBanner.clear"
+                />
               </Transition>
 
-              <template v-if="!showNoResults">
+              <!--
+                Total balance always reflects all groups and stays visible while filtering.
+                The pill row expands under the total only while a filter is active.
+              -->
+              <template v-if="noResultsBanner?.kind !== 'search'">
                 <div class="pb-3">
-                  <HomeTotalBalance :totals="currencyTotals" :primary-currency="primaryCurrency" />
+                  <HomeTotalBalance :totals="balances.totals" :primary-currency="balances.primaryCurrency" />
                 </div>
-                <div class="flex min-h-8 items-center">
-                  <HomeSortButton v-model="selectedSort" />
-                </div>
+
+                <HomeFilterPills :filter="filters.selected" :sort="filters.sort" @open-sheet="openFilterSheet" />
+
+                <Transition
+                  enter-active-class="transition-opacity duration-state ease-enter"
+                  enter-from-class="opacity-0"
+                  @leave="leaveImmediately"
+                >
+                  <HomeNoResults
+                    v-if="noResultsBanner?.kind === 'filter'"
+                    kind="filter"
+                    :title="noResultsBanner.title"
+                    :clear-label="noResultsBanner.clearLabel"
+                    @clear="noResultsBanner.clear"
+                  />
+                </Transition>
               </template>
 
-              <HomeGroupList :groups="visibleGroups" @create-group="routerHistoryStore.takeSnapshot()" />
+              <HomeGroupList
+                :groups="visibleGroups"
+                :show-create-group="!filters.isActive"
+                @create-group="routerHistoryStore.takeSnapshot()"
+              />
             </div>
 
             <HomeEmptyState
-              v-else-if="showEmptyState"
+              v-else-if="pageState === 'empty'"
               @add-expense="navigateToAddExpense"
               @create-group="navigateToCreateGroup"
             />
 
-            <HomeGroupsSkeleton v-else-if="showLoadingState" />
+            <HomeGroupsSkeleton v-else-if="pageState === 'loading'" />
 
-            <div v-else-if="showErrorState" class="pt-3">
+            <div v-else-if="pageState === 'error'" class="pt-3">
               <Notice tone="error" announce data-testid="home-load-error">
                 <p>{{ $t("home-error-loading-groups") }}</p>
                 <template #action>

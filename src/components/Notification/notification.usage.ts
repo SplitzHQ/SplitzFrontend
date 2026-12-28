@@ -92,8 +92,12 @@ export const PLACEMENT_RULES: UsageRule[] = [
     title: "Surface of the badge",
   },
   {
-    rule: "The parent of a badge must be `relative`. Set the position with `class`: the bell uses `top-0.5 right-0.5`, and the avatar uses `-top-1 -right-1`.",
+    rule: "The parent of a badge must be `relative`. Set the corner offset with `class`: the bell uses `top-0.5 right-0.5`, and both the avatar and the home filter button use `-top-1 -right-1`.",
     title: "Position of the badge",
+  },
+  {
+    rule: "Keep the default `neutral` tone. Only the home filter button uses `brand`, because the button switches to a brand-tinted secondary fill while a filter is active. Do not use `brand` on another control without user approval.",
+    title: "Tone of the badge",
   },
   {
     rule: "The name of the control must include the count, because a screen reader does not read the badge. Use `notification-unread-count` and `notification-requests-badge`.",
