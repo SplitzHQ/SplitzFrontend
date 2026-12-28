@@ -29,28 +29,7 @@ const { $t } = useFluent();
 const router = useRouter();
 const routerHistoryStore = useRouterHistoryStore();
 
-const {
-  activeFilterCount,
-  clearFilter,
-  clearSearch,
-  currencyTotals,
-  filterCounts,
-  hasGroups,
-  isFilterActive,
-  isRetrying,
-  primaryCurrency,
-  refreshGroups,
-  searchKeyword,
-  selectedFilter,
-  selectedSort,
-  showEmptyState,
-  showErrorState,
-  showFilterNoResults,
-  showLoadingState,
-  showSearchNoResults,
-  trimmedKeyword,
-  visibleGroups,
-} = useHomeGroups();
+const { balances, filters, isRetrying, noResults, pageState, refreshGroups, search, visibleGroups } = useHomeGroups();
 
 const isFilterSheetOpen = shallowRef(false);
 const filterSheetMode = shallowRef<HomeFilterSheetMode>("all");
@@ -61,13 +40,25 @@ function openFilterSheet(mode: HomeFilterSheetMode): void {
   isFilterSheetOpen.value = true;
 }
 
-/** Status text read by screen readers when search or filtering returns no groups. */
-const noResultAnnouncement = computed(() => {
-  if (showSearchNoResults.value) return $t("home-no-results-title", { keyword: trimmedKeyword.value });
-  if (showFilterNoResults.value && selectedFilter.value !== "all") {
-    return $t(HOME_FILTER_EMPTY_LABEL_IDS[selectedFilter.value]);
+/** Resolved message and reset action shown when search or filtering hides all groups. */
+const noResultsBanner = computed(() => {
+  const state = noResults.value;
+  if (!state) return null;
+  if (state.kind === "search") {
+    return {
+      clear: search.clear,
+      clearLabel: $t("home-button-clear-search"),
+      description: $t("home-no-results-description"),
+      kind: "search" as const,
+      title: $t("home-no-results-title", { keyword: state.keyword }),
+    };
   }
-  return "";
+  return {
+    clear: filters.clear,
+    clearLabel: $t("home-button-clear-filter"),
+    kind: "filter" as const,
+    title: $t(HOME_FILTER_EMPTY_LABEL_IDS[state.filter]),
+  };
 });
 
 const content = useTemplateRef<HTMLElement>("content");
@@ -78,7 +69,8 @@ const { announcement, retry } = useLoadFeedback({
     loaded: () => $t("home-status-loaded"),
     loading: () => $t("home-status-loading"),
   },
-  phase: () => (showLoadingState.value || isRetrying.value ? "loading" : showErrorState.value ? "failed" : "ready"),
+  phase: () =>
+    pageState.value === "loading" || isRetrying.value ? "loading" : pageState.value === "error" ? "failed" : "ready",
 });
 
 /**
@@ -104,7 +96,7 @@ function navigateToCreateGroup(): void {
 <template>
   <Layout>
     <template #header>
-      <HomeHeader v-model="searchKeyword" :filter-count="activeFilterCount" @open-filter="openFilterSheet('all')" />
+      <HomeHeader v-model="search.keyword" :filter-count="filters.activeCount" @open-filter="openFilterSheet('all')" />
     </template>
 
     <template #default="layoutAttrs">
@@ -120,7 +112,7 @@ function navigateToCreateGroup(): void {
           leave-to-class="opacity-0"
         >
           <SIconButton
-            v-if="!showEmptyState"
+            v-if="pageState !== 'empty'"
             variant="primary"
             size="xl"
             class="fixed right-safe-5 bottom-safe-12 z-10"
@@ -134,13 +126,13 @@ function navigateToCreateGroup(): void {
         <!-- Renders inside a portal, so its position here does not affect page flow. -->
         <HomeFilterSheet
           v-model:open="isFilterSheetOpen"
-          v-model:filter="selectedFilter"
-          v-model:sort="selectedSort"
+          v-model:filter="filters.selected"
+          v-model:sort="filters.sort"
           :mode="filterSheetMode"
-          :counts="filterCounts"
+          :counts="filters.counts"
         />
 
-        <p role="status" class="sr-only">{{ noResultAnnouncement }}</p>
+        <p role="status" class="sr-only">{{ noResultsBanner?.title ?? "" }}</p>
         <p role="status" class="sr-only">{{ announcement }}</p>
 
         <!--
@@ -154,19 +146,23 @@ function navigateToCreateGroup(): void {
             enter-to-class="opacity-100"
           >
             <!-- `pb-28` keeps the last row clear of the floating `+` button. -->
-            <div v-if="hasGroups" class="flex flex-col pb-28" :class="showSearchNoResults ? 'gap-1 pt-3' : 'pt-4'">
+            <div
+              v-if="pageState === 'ready'"
+              class="flex flex-col pb-28"
+              :class="noResultsBanner?.kind === 'search' ? 'gap-1 pt-3' : 'pt-4'"
+            >
               <Transition
                 enter-active-class="transition-opacity duration-state ease-enter"
                 enter-from-class="opacity-0"
                 @leave="leaveImmediately"
               >
                 <HomeNoResults
-                  v-if="showSearchNoResults"
+                  v-if="noResultsBanner?.kind === 'search'"
                   kind="search"
-                  :title="$t('home-no-results-title', { keyword: trimmedKeyword })"
-                  :description="$t('home-no-results-description')"
-                  :clear-label="$t('home-button-clear-search')"
-                  @clear="clearSearch"
+                  :title="noResultsBanner.title"
+                  :description="noResultsBanner.description"
+                  :clear-label="noResultsBanner.clearLabel"
+                  @clear="noResultsBanner.clear"
                 />
               </Transition>
 
@@ -174,17 +170,12 @@ function navigateToCreateGroup(): void {
                 Total balance always reflects all groups and stays visible while filtering.
                 The pill row expands under the total only while a filter is active.
               -->
-              <template v-if="!showSearchNoResults">
+              <template v-if="noResultsBanner?.kind !== 'search'">
                 <div class="pb-3">
-                  <HomeTotalBalance :totals="currencyTotals" :primary-currency="primaryCurrency" />
+                  <HomeTotalBalance :totals="balances.totals" :primary-currency="balances.primaryCurrency" />
                 </div>
 
-                <HomeFilterPills
-                  :filter="selectedFilter"
-                  :sort="selectedSort"
-                  :active="isFilterActive"
-                  @open-sheet="openFilterSheet"
-                />
+                <HomeFilterPills :filter="filters.selected" :sort="filters.sort" @open-sheet="openFilterSheet" />
 
                 <Transition
                   enter-active-class="transition-opacity duration-state ease-enter"
@@ -192,31 +183,31 @@ function navigateToCreateGroup(): void {
                   @leave="leaveImmediately"
                 >
                   <HomeNoResults
-                    v-if="showFilterNoResults && selectedFilter !== 'all'"
+                    v-if="noResultsBanner?.kind === 'filter'"
                     kind="filter"
-                    :title="$t(HOME_FILTER_EMPTY_LABEL_IDS[selectedFilter])"
-                    :clear-label="$t('home-button-clear-filter')"
-                    @clear="clearFilter"
+                    :title="noResultsBanner.title"
+                    :clear-label="noResultsBanner.clearLabel"
+                    @clear="noResultsBanner.clear"
                   />
                 </Transition>
               </template>
 
               <HomeGroupList
                 :groups="visibleGroups"
-                :show-create-group="!isFilterActive"
+                :show-create-group="!filters.isActive"
                 @create-group="routerHistoryStore.takeSnapshot()"
               />
             </div>
 
             <HomeEmptyState
-              v-else-if="showEmptyState"
+              v-else-if="pageState === 'empty'"
               @add-expense="navigateToAddExpense"
               @create-group="navigateToCreateGroup"
             />
 
-            <HomeGroupsSkeleton v-else-if="showLoadingState" />
+            <HomeGroupsSkeleton v-else-if="pageState === 'loading'" />
 
-            <div v-else-if="showErrorState" class="pt-3">
+            <div v-else-if="pageState === 'error'" class="pt-3">
               <Notice tone="error" announce data-testid="home-load-error">
                 <p>{{ $t("home-error-loading-groups") }}</p>
                 <template #action>

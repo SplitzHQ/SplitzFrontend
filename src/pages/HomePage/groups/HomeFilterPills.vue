@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { useFluent } from "fluent-vue";
+import { computed } from "vue";
 
 import FilterPill from "@/components/FilterPill/FilterPill.vue";
 import type { HomeSort } from "@/pages/HomePage/balances";
@@ -15,11 +16,9 @@ export interface HomeFilterPillsProps {
   filter: HomeFilter;
   /** Active sort order. Displayed as an unselected pill because sort is a saved device preference. */
   sort: HomeSort;
-  /** Whether a non-default filter is currently active. */
-  active: boolean;
 }
 
-defineProps<HomeFilterPillsProps>();
+const props = defineProps<HomeFilterPillsProps>();
 
 const emit = defineEmits<{
   /** Requests opening the filter sheet focused on a single section. */
@@ -27,18 +26,20 @@ const emit = defineEmits<{
 }>();
 
 const { $t } = useFluent();
+
+const isActive = computed(() => props.filter !== "all");
 </script>
 
 <template>
   <div
     :class="[
       'grid transition-[grid-template-rows,opacity] duration-container ease-enter',
-      active ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0',
+      isActive ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0',
     ]"
     data-testid="home-filter-pills"
   >
     <!-- Horizontal padding keeps focus outlines and pill tap areas visible inside the overflow clip. -->
-    <div class="-mx-1 min-h-0 overflow-hidden px-1" :inert="active ? undefined : true">
+    <div class="-mx-1 min-h-0 overflow-hidden px-1" :inert="isActive ? undefined : true">
       <div class="flex items-center gap-2 py-1.5">
         <FilterPill
           caret
@@ -51,7 +52,7 @@ const { $t } = useFluent();
         </FilterPill>
         <FilterPill
           caret
-          :selected="active"
+          :selected="isActive"
           aria-haspopup="dialog"
           :aria-label="$t('home-filter-pill', { filter: $t(HOME_FILTER_LABEL_IDS[filter]) })"
           data-testid="home-filter-pill"
