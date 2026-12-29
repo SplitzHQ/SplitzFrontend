@@ -1,91 +1,91 @@
 /**
- * The usage rules of SelectableRow. This file is the one place for these rules.
- * The design-system Selectable row page renders them, and agents read them through the `spz-component-use` skill.
- * The app does not import this file, so the rules do not go into the app bundle.
+ * Usage rules for `SelectableRow`.
+ * The design-system page renders these rules, and agents read them through the `spz-component-use` skill.
+ * App code does not import this file, so it stays out of the app bundle.
  */
 import type { AccessibilityNote, RuleScope, UsageRule, UseInsteadRule } from "../usage-rules";
 
-/** Where the rules apply. */
+/** Where these rules apply. */
 export const RULE_SCOPE: RuleScope = {
   app: "All rules in this file apply to `src/`.",
   devtools: [
-    "These rules apply: when to use the row, the accessibility notes.",
-    "When a rule does not decide a devtools case, choose and continue. Do not stop to ask, and do not add the choice to this file.",
+    "Apply the usage and accessibility rules when building devtools demos.",
+    "When a rule does not cover a devtools case, pick an option and continue. Do not stop to ask or record devtools-only choices here.",
   ],
 };
 
-/** When to use the row. */
+/** When to use `SelectableRow`. */
 export const WHEN_TO_USE: UsageRule[] = [
   {
-    rule: "The user selects more than one item from a list, and a later button uses the selection. SelectPeoplePage, InviteFriendsSheet and SelectTransactionsPage use it.",
-    title: "A list with several picks",
+    rule: "Use `SelectableRow` when the user picks one or more items from a list and confirms the selection with a separate button. `SelectPeoplePage`, `InviteFriendsSheet`, and `SelectTransactionsPage` use it.",
+    title: "Multi-select lists",
   },
 ];
 
-/** The cases with another component. */
+/** When to use another component instead. */
 export const NOT_A_SELECTABLE_ROW: UseInsteadRule[] = [
   {
     use: "A button with `LIST_ROW_CLASS` from `list-row.ts`",
-    when: "A tap on the row opens a page or the next step, for example a group row on SelectPeoplePage. Such a row has no selected state.",
+    when: "Tapping the row opens another page or step, such as a group row on `SelectPeoplePage`. Those rows have no selected state.",
   },
-  { use: "SSegmentControl", when: "The user chooses one item from a short list." },
-  { use: "SSwitch", when: "The row holds a setting that is on or off." },
+  { use: "SSegmentControl", when: "The user picks a single option from a short inline list." },
+  { use: "SSwitch", when: "The row toggles a single on/off setting right away." },
 ];
 
-/** How the row looks and how to place it. The user picked this look in the prototype `2026-11-05-selected-row`. */
+/** Layout and visual state rules for `SelectableRow`. */
 export const LAYOUT_RULES: UsageRule[] = [
   {
-    rule: "The row uses `LIST_ROW_CLASS`, so its hover fill, its press and its focus ring are the same as on the other list rows. The rules for the free space on each side are in `list-row.usage.ts`. A Sheet already has this space. The text of the content uses `LIST_ROW_TEXT`.",
-    title: "The shared row",
+    rule: "Built on `LIST_ROW_CLASS`, so hover fill, press scale, and focus ring match other list rows. Place `ListRowContent` or `TransactionItemContent` in the default slot, and follow the horizontal clearance rules in `list-row.usage.ts` (`Sheet` already provides that padding).",
+    title: "Shared row wrapper",
   },
   {
-    rule: "A selected row has the `base-bg-brand-subtle` fill, the same fill as a selected tag. Hover and press use `base-bg-brand_hover` and `base-bg-brand_pressed`. The row has no border, and the content does not move.",
+    rule: "Selected rows use `base-bg-brand-subtle`, the same tint as a selected tag. Hover and pressed states use `base-bg-brand_hover` and `base-bg-brand_pressed`. The row has no border and keeps its layout steady when toggled.",
     title: "Selected fill",
   },
   {
-    rule: "Give the main text of the content `text-base-text-primary`. A selected row changes this color to `base-text-brand`, so the content does not need a prop. Other text keeps its own color, for example a second line or the green and red amounts of a transaction.",
-    title: "Main text",
+    rule: "Give primary row text `text-base-text-primary` (which `ListRowContent` applies to `#title` automatically). When selected, `SelectableRow` overrides `--base-text-primary` to `--base-text-brand`, so child content recolors without an extra prop. Subtitles and directional transaction amounts keep their own colors.",
+    title: "Primary text color",
   },
   {
-    rule: "The row draws the check mark at the end: a filled `PhCheckCircle` in `base-fg-brand` when the row is selected, and a `PhCircle` in `base-text-quaternary` when it is not. Do not add another mark, and do not use the green mark, because green shows money that the user gets.",
+    rule: "The row renders the trailing check mark itself: a filled `PhCheckCircle` in `base-fg-brand` when selected, and an outline `PhCircle` in `base-text-quaternary` when unselected. Do not add a second check mark or switch it to green, because green indicates money owed to the user.",
     title: "Check mark",
   },
   {
-    rule: "Put the rows in a flex column with `gap-1`, so two selected rows next to each other do not join into one area. Do not put the rows in a card with a fill or with dividers.",
-    title: "List",
+    rule: "Stack rows in a flex column with `gap-1` so adjacent selected rows stay visually distinct. Do not wrap them in a filled card or place dividers between rows.",
+    title: "List spacing",
   },
   {
-    rule: "Set `disabled` when the item cannot be selected, and show the reason in the row, for example “Invited”. The row then fades and does not react to a tap.",
-    title: "Disabled",
+    rule: 'Pass `disabled` when an item cannot be picked, and explain why inside the row (such as "Invited"). Disabled rows dim and ignore taps.',
+    title: "Disabled state",
   },
 ];
 
-/** Accessibility rules that the component follows, written for the people who use it. */
+/** Accessibility behavior built into `SelectableRow` and required from callers. */
 export const ACCESSIBILITY_NOTES: AccessibilityNote[] = [
   {
-    text: "The row is a native button with `aria-pressed`, so a screen reader reads the state. The check mark has `aria-hidden`.",
+    text: 'Renders as a native `<button>` with `aria-pressed`, so screen readers announce the toggle state. The check mark sits inside an `aria-hidden="true"` wrapper.',
     title: "Selected state",
   },
   {
-    text: "The text of the row is the name of the button. Do not add an `aria-label`.",
-    title: "Name",
+    text: "The visible row text supplies the button's accessible name. Do not add an `aria-label`.",
+    title: "Accessible name",
   },
   {
-    text: "A selected row does not show its state with color only: the check mark also changes. The brand text has about 5.4:1 on the selected fill in light mode and 6.7:1 in dark mode.",
-    title: "Color",
+    text: "Selection uses both a background tint and a filled check mark, so color is never the only cue. Brand text on the selected fill reaches about 5.4:1 contrast in light mode and 6.7:1 in dark mode.",
+    title: "Color and contrast",
   },
   {
-    text: "The ring stays inside the row, because the row can touch the edge of a scroll area. A ring shows only when the user moves focus with an external keyboard.",
+    text: "Uses an inset focus ring (`focus-visible:-outline-offset-2`) so clipping scroll containers do not cut it off. The ring appears only for keyboard focus.",
     title: "Focus ring",
   },
   {
-    text: "The fill and the mark fade with the motion tokens, so they change at once when the system asks for reduced motion.",
+    text: "Background and icon opacity transitions reference motion tokens, so reduced-motion settings make state changes instant.",
     title: "Reduced motion",
   },
 ];
 
 /**
- * Decisions that the user has not made. Ask the user before you rely on a rule that one of these questions affects.
- * Remove a question when the user decides it, and write the decision into the rules above.
+ * Unresolved design decisions. Ask the user before relying on behavior covered here.
+ * Remove an item once decided and record the decision in the rules above.
  */
 export const OPEN_QUESTIONS: string[] = [];

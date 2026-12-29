@@ -3,29 +3,37 @@ import { PhCheckCircle, PhCircle } from "@phosphor-icons/vue";
 
 import { LIST_ROW_CLASS } from "@/components/ListRow/list-row";
 
-/** The props of SelectableRow. */
+/**
+ * Interactive row for multi-select lists. Pressing the row toggles its selection state.
+ * Place `ListRowContent` or `TransactionItemContent` in the default slot; the trailing check mark is rendered here.
+ * See `selectable-row.usage.ts`.
+ */
 export interface SelectableRowProps {
-  /** True when the row is in the selection. */
+  /** Whether the row is currently selected. */
   selected: boolean;
-  /** True when the row cannot be selected, for example a friend with an open invite. */
+  /** Prevents toggling when the item cannot be selected, such as a friend with a pending invite. */
   disabled?: boolean;
 }
 
-/**
- * A row in a list where the user selects more than one item. A tap on the row toggles it. The default slot holds the
- * content of the row, and the check mark goes after it. See `selectable-row.usage.ts`.
- */
 const { selected, disabled = false } = defineProps<SelectableRowProps>();
 
-const emit = defineEmits<{ toggle: [] }>();
+defineSlots<{
+  /** Row body rendered before the check mark, usually `ListRowContent` or `TransactionItemContent`. */
+  default: () => unknown;
+}>();
+
+const emit = defineEmits<{
+  /** Fired when the user presses an enabled row. */
+  toggle: [];
+}>();
 
 /*
- * The classes of the selected state. `aria-pressed` comes after `hover` and `active` in the variant order of Tailwind,
- * so the brand fill replaces the gray fill of the shared row.
- * The content of the row uses `base-text-primary` for its main text. The row sets this variable to `base-text-brand`,
- * so the main text of each kind of content changes color without a prop. The other text keeps its own color.
+ * Selected-state styles layered on top of `LIST_ROW_CLASS`.
+ * `aria-pressed:` sorts after `hover:` and `active:` in Tailwind's variant order, so the brand fill overrides the
+ * neutral row fills while selected. Reassigning `--base-text-primary` to `--base-text-brand` recolors the primary
+ * title inside any slotted content without passing a prop down, leaving subtitles and amount colors unchanged.
  */
-const SELECTED_CLASS = [
+const SELECTED_STATE_CLASS = [
   "aria-pressed:bg-base-bg-brand-subtle aria-pressed:hover:bg-base-bg-brand_hover",
   "aria-pressed:active:bg-base-bg-brand_pressed",
   "aria-pressed:[--base-text-primary:var(--base-text-brand)]",
@@ -33,12 +41,12 @@ const SELECTED_CLASS = [
 </script>
 
 <template>
-  <!-- The ring stays inside the row, because the row can touch the edge of a scroll area, which cuts an outer ring. -->
+  <!-- Keep the focus ring inset so clipping scroll containers do not cut it off. -->
   <button
     type="button"
     :class="[
       LIST_ROW_CLASS,
-      SELECTED_CLASS,
+      SELECTED_STATE_CLASS,
       'text-left focus-visible:-outline-offset-2 disabled:pointer-events-none disabled:opacity-60',
     ]"
     :aria-pressed="selected"
@@ -47,15 +55,20 @@ const SELECTED_CLASS = [
   >
     <slot />
     <span aria-hidden="true" class="relative size-6 shrink-0">
-      <!-- The two marks are on top of each other, so one fades out while the other fades in. -->
+      <!-- Stack both icons in one box so they crossfade in place without shifting layout. -->
       <Transition
         enter-active-class="transition-opacity duration-hover-in ease-standard"
         leave-active-class="transition-opacity duration-hover-in ease-standard"
         enter-from-class="opacity-0"
         leave-to-class="opacity-0"
       >
-        <PhCheckCircle v-if="selected" weight="fill" class="absolute inset-0 size-6 text-base-fg-brand" />
-        <PhCircle v-else class="absolute inset-0 size-6 text-base-text-quaternary" />
+        <PhCheckCircle
+          v-if="selected"
+          key="selected"
+          weight="fill"
+          class="absolute inset-0 size-6 text-base-fg-brand"
+        />
+        <PhCircle v-else key="unselected" class="absolute inset-0 size-6 text-base-text-quaternary" />
       </Transition>
     </span>
   </button>

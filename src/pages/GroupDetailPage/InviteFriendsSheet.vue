@@ -7,7 +7,7 @@ import { toast } from "vue-sonner";
 import { GroupApi, type GroupDto } from "@/backend";
 import config from "@/backend/config";
 import Avatar from "@/components/Avatar/Avatar.vue";
-import { LIST_ROW_TEXT } from "@/components/ListRow/list-row";
+import ListRowContent from "@/components/ListRow/ListRowContent.vue";
 import Notice from "@/components/Notice/Notice.vue";
 import SButton from "@/components/SButton/SButton.vue";
 import SelectableRow from "@/components/SelectableRow/SelectableRow.vue";
@@ -96,19 +96,17 @@ async function send() {
         :data-test="`invite-${friend.friendUser.id}`"
         @toggle="toggle(friend.friendUser.id)"
       >
-        <Avatar
-          aria-hidden="true"
-          :images="[{ src: friend.friendUser.photo ?? null, alt: friend.friendUser.userName }]"
-          size="xs"
-        />
-        <span class="flex min-w-0 flex-1 flex-col">
-          <span :class="['truncate', LIST_ROW_TEXT.title]">
-            {{ friend.remark || friend.friendUser.userName }}
-          </span>
-          <span v-if="friend.pending" :class="LIST_ROW_TEXT.subtitle">
-            {{ $t("group-invite-pending") }}
-          </span>
-        </span>
+        <ListRowContent>
+          <template #leading>
+            <Avatar
+              aria-hidden="true"
+              :images="[{ src: friend.friendUser.photo ?? null, alt: friend.friendUser.userName }]"
+              size="xs"
+            />
+          </template>
+          <template #title>{{ friend.remark || friend.friendUser.userName }}</template>
+          <template v-if="friend.pending" #subtitle>{{ $t("group-invite-pending") }}</template>
+        </ListRowContent>
       </SelectableRow>
     </div>
 

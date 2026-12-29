@@ -23,7 +23,7 @@
       </div>
       <div class="h-10 w-24 skeleton rounded-full bg-core-alpha-brand-10!" />
     </div>
-    <!-- One member line: the avatar, the direction and the amount. -->
+    <!-- Member line placeholder matching avatar, direction text, and trailing amount chip. -->
     <div class="flex h-5 items-center gap-2">
       <div class="size-5 skeleton rounded-md bg-core-alpha-brand-10!" />
       <div class="h-3.5 w-28 skeleton bg-core-alpha-brand-10!" />

@@ -24,7 +24,7 @@ export const WHEN_TO_USE: UsageRule[] = [
 
 /** The cases with another component. */
 export const NOT_THIS_HEADER: UseInsteadRule[] = [
-  { use: "The header of HomePage", when: "The page is the home page. That header has the logo and the search field." },
+  { use: "HomeHeader", when: "The page is the home page. That header has the logo and the search field." },
   { use: "AuthShell", when: "The page is a sign-in page or an account page. AuthShell shows the logo and the h1." },
 ];
 
@@ -47,19 +47,27 @@ export const BUTTON_RULES: UsageRule[] = [
     title: "Fallback",
   },
   {
-    rule: 'Put a page action in this slot, as an `SIconButton` with `variant="ghost"` and `size="md"`. Only GroupDetailPage has an action now.',
+    rule: 'Put a page action in this slot, as an `SIconButton` with `variant="ghost"`, `size="md"`, and `text-base-fg-brand` on its icon. Only GroupDetailPage has an action now.',
     title: "The right slot",
+  },
+  {
+    rule: "Ghost icon buttons in `HeaderMobileSecondary` (including its `right` slot) apply `text-base-fg-brand` directly to their icon. Do not override ghost icon colors elsewhere without a decision of the user.",
+    title: "Header icons",
+  },
+  {
+    rule: 'The filter icon button inside `HomeSearchBar` wraps `SButtonBase` (`size="sm"`, `icon-only`) in a `<button>` with `BUTTON_ROOT_CLASS`. While idle, it uses `variant="ghost"` with `HOME_FILTER_BUTTON_IDLE_CLASS` and `text-base-fg-brand` on the icon. While a filter is active, it switches to `variant="secondary"` (matching a selected `FilterPill` fill and primary icon color) with a `brand` `NotificationBadge` for the count. Keep the adjacent clear button as a plain `ghost` `SIconButton`, and do not apply this style elsewhere without user approval.',
+    title: "Search filter",
   },
 ];
 
-/** The look of the header. */
+/** Visual surface and divider behavior of the header. */
 export const LOOK_RULES: UsageRule[] = [
   {
-    rule: "The header is a frosted bar, like the home header. The page shows through it with a blur. The status bar area has the full page color, and the color fades to the frosted color under it. `frostedBarStyle` in `@/libs/frosted-bar` holds the values for the two headers. The prototype `2026-11-05-group-detail-layout` (SPZ-81) decided this look for all secondary pages.",
+    rule: "Renders as a frosted top bar matching the home header. Scrolling content blurs behind the bar while the status-bar inset stays opaque and fades into the frosted surface below it. Shared values live in `frostedBarStyle` (`@/components/Header/frosted-bar`).",
     title: "Frosted bar",
   },
   {
-    rule: "A faint line shows under the header while content is under it, and goes away at the top of the page. The header reads the scroll of the window, or of a box that holds the header. Do not give the header a fill or a border of your own.",
+    rule: "Displays a faint bottom divider while content is scrolled beneath the header and hides it at the top of the page. Do not add a separate background fill or border on callers.",
     title: "Bottom line",
   },
 ];
