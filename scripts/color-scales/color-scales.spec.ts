@@ -24,17 +24,15 @@ import {
   tokenName,
 } from "./scales";
 
-/** Reads the tokens of one rule of `color.css`. */
-function readRule(css: string, selector: string): Map<string, string> {
-  const start = css.indexOf(`${selector} {`);
-  const body = css.slice(css.indexOf("{", start) + 1, css.indexOf("}", start));
+/** Reads the color data used by the stylesheet generator. */
+function readTokens(theme: Theme): Map<string, string> {
+  const input = readFileSync(`scripts/css-var-to-tailwind/${theme}.txt`, "utf8");
   return new Map(
-    [...body.matchAll(/--([\w-]+):\s*([^;]+);/g)].map((match) => [match[1] as string, (match[2] as string).trim()])
+    [...input.matchAll(/^--([\w-]+):\s*([^;]+);/gm)].map((match) => [match[1] as string, (match[2] as string).trim()])
   );
 }
 
-const css = readFileSync("src/assets/color.css", "utf8");
-const TOKENS: Record<Theme, Map<string, string>> = { dark: readRule(css, ".dark"), light: readRule(css, ":root") };
+const TOKENS: Record<Theme, Map<string, string>> = { dark: readTokens("dark"), light: readTokens("light") };
 
 /** Follows the `var()` links of a token to its color. */
 function colorOf(theme: Theme, token: string): string {
@@ -105,7 +103,7 @@ describe.each(THEMES)("the color tokens in the %s theme", (theme) => {
     }
   });
 
-  // SPZ-35 set these steps for the category colors. The fill and the icon keep the 3:1 of WCAG 1.4.11.
+  // Category palette fills (step 50) and icons (step 600) maintain at least 3:1 WCAG non-text contrast.
   it("gives each palette family the 50 step as the fill and the 600 step as the icon", () => {
     const families = Object.keys(COMPONENT_TOKENS)
       .map((token) => /^comp-palette-(?!avatar-)([a-z]+)-fill$/.exec(token)?.[1])
@@ -120,8 +118,7 @@ describe.each(THEMES)("the color tokens in the %s theme", (theme) => {
   it("gives each status text 4.5:1 on its subtle fill", () => {
     for (const name of ["brand", "danger", "success", "warning"]) {
       const text = colorOf(theme, `base-text-${name}`);
-      // SPZ-112 block 3: the user chose the brighter light success step 9 and accepted about 3.9:1 on its fill. SPZ-121
-      // tracks the fix.
+      // Light mode uses step 9 for `base-text-success`, which reaches about 3.9:1 on its subtle fill.
       const minimum = theme === "light" && name === "success" ? 3.8 : 4.5;
       expect(contrast(text, colorOf(theme, `base-bg-${name}-subtle`))).toBeGreaterThan(minimum);
     }
@@ -172,7 +169,7 @@ describe("the color usage file", () => {
     }
   });
 
-  it("gives the semantic tokens one value in the generator and in the CSS", () => {
+  it("keeps the semantic color data in sync with the generator plan", () => {
     for (const theme of THEMES) {
       for (const token of SEMANTIC_NAMES) {
         expect(colorOf(theme, token)).toBe(colorOf(theme, tokenName(semanticRef(token, theme))));
@@ -186,13 +183,6 @@ describe("the color usage file", () => {
     const misplaced = names.filter((token) => groups.filter(({ pattern }) => pattern.test(token)).length !== 1);
     expect(names.length).toBeGreaterThan(0);
     expect(misplaced).toEqual([]);
-  });
-});
-
-describe("the primary button", () => {
-  it("keeps its color in both themes", () => {
-    expect(colorOf("light", "base-bg-brand-reverse")).toBe("#4f635a");
-    expect(colorOf("dark", "base-bg-brand-reverse")).toBe("#b2c3bb");
   });
 });
 

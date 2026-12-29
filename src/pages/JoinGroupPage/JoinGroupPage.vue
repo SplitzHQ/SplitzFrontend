@@ -70,7 +70,7 @@ async function join() {
         <div
           class="relative flex flex-col items-center gap-5 overflow-hidden rounded-3xl bg-base-bg-brand-subtle px-6 pt-10 pb-8 text-center"
         >
-          <!-- The rings are artwork, so they keep primitive tokens. See `PRIMITIVE_EXCEPTIONS` in `color.usage.ts`. -->
+          <!-- Decorative rings keep primitive alpha tokens per `PRIMITIVE_EXCEPTIONS` in `color.usage.ts`. -->
           <div aria-hidden="true" class="pointer-events-none absolute inset-0">
             <div class="absolute -top-16 -right-16 size-48 rounded-full border border-core-alpha-brand-10" />
             <div class="absolute -top-28 -right-28 size-72 rounded-full border border-core-alpha-brand-5" />

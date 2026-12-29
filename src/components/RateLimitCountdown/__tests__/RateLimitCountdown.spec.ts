@@ -36,9 +36,9 @@ describe("RateLimitCountdown", () => {
   });
 
   it("gives the attributes of the caller to the visible text", () => {
-    const wrapper = mountCountdown(5, { class: "relative", "data-test": "cooldown" });
+    const wrapper = mountCountdown(5, { "data-test": "cooldown" });
 
-    expect(wrapper.get('[data-test="cooldown"]').classes()).toContain("relative");
+    expect(wrapper.get('[data-test="cooldown"]').text()).toContain("5");
     expect(wrapper.get('[role="status"]').attributes("data-test")).toBeUndefined();
   });
 

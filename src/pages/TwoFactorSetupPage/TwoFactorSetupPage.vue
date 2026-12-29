@@ -226,10 +226,8 @@ onMounted(() => {
           >
             <div
               :class="[
-                'flex size-12 shrink-0 items-center justify-center rounded-2xl',
-                isTwoFactorEnabled
-                  ? 'bg-base-bg-subtle text-base-text-success'
-                  : 'bg-base-bg-subtle text-base-text-warning',
+                'flex size-12 shrink-0 items-center justify-center rounded-2xl bg-base-bg-subtle',
+                isTwoFactorEnabled ? 'text-base-text-success' : 'text-base-text-warning',
               ]"
             >
               <PhShieldCheck v-if="isTwoFactorEnabled" weight="duotone" class="size-7" />

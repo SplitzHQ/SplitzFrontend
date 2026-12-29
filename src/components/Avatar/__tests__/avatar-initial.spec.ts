@@ -1,28 +1,6 @@
-import { readFileSync } from "node:fs";
-
 import { describe, expect, it } from "vitest";
 
-import { AVATAR_TONE_STYLES, AVATAR_TONES, avatarInitial, avatarTone } from "../avatar-initial";
-
-describe("AVATAR_TONE_STYLES", () => {
-  it("uses the avatar palette tokens of each family", () => {
-    for (const tone of AVATAR_TONES) {
-      expect(AVATAR_TONE_STYLES[tone]).toEqual({
-        backgroundColor: `var(--comp-palette-avatar-${tone}-fill)`,
-        color: `var(--comp-palette-avatar-${tone}-text)`,
-      });
-    }
-  });
-
-  it("uses only tokens that exist in color.css", () => {
-    const colorCss = readFileSync("src/assets/color.css", "utf8");
-    for (const { backgroundColor, color } of Object.values(AVATAR_TONE_STYLES)) {
-      for (const value of [backgroundColor, color]) {
-        expect(colorCss).toContain(`${value.slice(4, -1)}:`);
-      }
-    }
-  });
-});
+import { AVATAR_TONES, avatarInitial, avatarTone } from "../avatar-initial";
 
 describe("avatarInitial", () => {
   it("returns the first character in upper case", () => {

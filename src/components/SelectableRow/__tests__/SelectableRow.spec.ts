@@ -3,13 +3,13 @@ import { describe, expect, it } from "vitest";
 
 import SelectableRow, { type SelectableRowProps } from "../SelectableRow.vue";
 
-/** Mounts a row with a name in its slot. */
+/** Mounts `SelectableRow` with sample label content in its default slot. */
 function mountRow(props: SelectableRowProps) {
   return mount(SelectableRow, { props, slots: { default: "<span>Alex</span>" } });
 }
 
 describe("SelectableRow", () => {
-  it("gives its state to a screen reader and hides the mark", () => {
+  it("exposes selected state to screen readers and hides the check mark", () => {
     const button = mountRow({ selected: true }).get("button");
 
     expect(button.attributes("type")).toBe("button");
@@ -18,11 +18,11 @@ describe("SelectableRow", () => {
     expect(button.element.querySelector("[aria-hidden='true'] svg")).not.toBeNull();
   });
 
-  it("reads as not pressed when it is not selected", () => {
+  it("sets aria-pressed to false when unselected", () => {
     expect(mountRow({ selected: false }).get("button").attributes("aria-pressed")).toBe("false");
   });
 
-  it("emits toggle when the user taps it", async () => {
+  it("emits toggle when clicked", async () => {
     const wrapper = mountRow({ selected: false });
 
     await wrapper.get("button").trigger("click");
@@ -30,7 +30,7 @@ describe("SelectableRow", () => {
     expect(wrapper.emitted("toggle")).toEqual([[]]);
   });
 
-  it("does not emit toggle when it is disabled", async () => {
+  it("blocks toggle and sets disabled when disabled", async () => {
     const wrapper = mountRow({ disabled: true, selected: false });
 
     await wrapper.get("button").trigger("click");

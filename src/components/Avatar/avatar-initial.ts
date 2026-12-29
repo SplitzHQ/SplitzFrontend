@@ -5,8 +5,8 @@ export const AVATAR_TONES = ["brand", "leaf", "waterblue", "purple", "magenta", 
 export type AvatarTone = (typeof AVATAR_TONES)[number];
 
 /**
- * The fill and the text color of each family. The `comp-palette-avatar-*` tokens change with the theme. The generator in
- * `scripts/color-scales/` picks their steps. The names are complete, so a test can check that each token exists.
+ * Fill and text color tokens for each avatar family. The `comp-palette-avatar-*` tokens adapt automatically to the
+ * active theme, with steps chosen by `scripts/color-scales/`. Keep full literal names so static checks can verify them.
  */
 export const AVATAR_TONE_STYLES: Record<AvatarTone, { backgroundColor: string; color: string }> = {
   brand: { backgroundColor: "var(--comp-palette-avatar-brand-fill)", color: "var(--comp-palette-avatar-brand-text)" },

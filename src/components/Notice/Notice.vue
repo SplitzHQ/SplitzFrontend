@@ -1,7 +1,3 @@
-<!--
-  @fallthroughAttributes true
-  The type check accepts the native attributes of the root element, such as `id` or `tabindex`, on this component.
--->
 <script setup lang="ts">
 import { NOTICE_ICONS } from "./notice-icons";
 
@@ -24,7 +20,7 @@ export interface NoticeProps {
 
 const { tone = "info", title, announce = false } = defineProps<NoticeProps>();
 
-// Full class strings keep Tailwind's scanner happy. Each tone uses the subtle fill and the text token of its status.
+// Full class strings keep Tailwind's scanner happy. Each tone pairs its subtle status fill with its semantic text color.
 const toneClasses: Record<NonNullable<NoticeProps["tone"]>, { body: string; container: string; icon: string }> = {
   error: {
     body: "text-base-text-danger",

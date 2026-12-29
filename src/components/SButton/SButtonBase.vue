@@ -5,8 +5,8 @@ import { computed, useSlots } from "vue";
 import type { ButtonSize, ButtonVariant } from "./button";
 
 /**
- * The look of every button in the app. Only SButton, SIconButton and SLinkButton use it.
- * They render the real `<button>` or link around it and add the behavior. Pages must not import it.
+ * The look of every button in the app. SButton, SIconButton and SLinkButton wrap it with a real `<button>` or link.
+ * See `COMPONENT_GUIDE` in `button.usage.ts` for when a page or component may import it directly.
  */
 export interface ButtonBaseProps {
   variant?: ButtonVariant;
@@ -222,8 +222,8 @@ const shouldSpinnerCoverContent = computed(() => !iconOnly && slots["icon-left"]
     }
   }
 
-  // A translucent line takes the hue of the surface, so it stays visible on every tinted surface. The tokens are black
-  // in the light theme and white in the dark theme.
+  // Translucent outline tokens adapt per theme (black alpha in light mode, white alpha in dark mode) so the border
+  // stays legible on tinted surfaces.
   .variant-outline {
     --_text: var(--base-text-primary);
     --_icon-color: var(--base-text-primary);
@@ -238,20 +238,16 @@ const shouldSpinnerCoverContent = computed(() => !iconOnly && slots["icon-left"]
     }
   }
 
-  // A parent can set `--s-button-ghost-icon` to change the icon color. See `ICON_RULES` in `button.usage.ts`.
-  // A parent can also set `--s-button-ghost-bg` and its `-hover` and `-pressed` forms to give the button a fill. The
-  // fill must go on this element: it is the round shape, and the parent is a box without a radius.
   .variant-ghost {
-    --_bg: var(--s-button-ghost-bg, transparent);
     --_text: var(--base-text-primary);
-    --_icon-color: var(--s-button-ghost-icon, var(--base-text-primary));
+    --_icon-color: var(--base-text-primary);
 
     @include hover {
-      --_bg: var(--s-button-ghost-bg-hover, var(--base-bg-hover));
+      --_bg: var(--base-bg-hover);
     }
 
     @include pressed {
-      --_bg: var(--s-button-ghost-bg-pressed, var(--base-bg-active));
+      --_bg: var(--base-bg-active);
     }
   }
 

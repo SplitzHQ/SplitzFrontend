@@ -1,6 +1,6 @@
 /**
- * The usage rules of the Notification family: NotificationBell, NotificationPanel, NotificationSheet, NotificationItem,
- * NotificationBadge, AvatarMenu and RequestCard. This file is the one place for these rules.
+ * The usage rules of the Notification family: NotificationBell, NotificationPanel, NotificationSheet, NotificationList,
+ * NotificationItem, NotificationBadge, AvatarMenu and RequestCard. This file is the one place for these rules.
  * The design-system Notification page renders them, and agents read them through the `spz-component-use` skill.
  * The app does not import this file, so the rules do not go into the app bundle.
  */
@@ -11,12 +11,13 @@ export type NotificationPart =
   | "NotificationBell"
   | "NotificationPanel"
   | "NotificationSheet"
+  | "NotificationList"
   | "NotificationItem"
   | "NotificationBadge"
   | "AvatarMenu"
   | "RequestCard";
 
-/** The states of the list in NotificationPanel. */
+/** The states of NotificationList. */
 export type NotificationPanelState = "loading" | "error" | "empty" | "list";
 
 /** Where the rules apply. */
@@ -37,7 +38,7 @@ export const PARTS: Record<NotificationPart, UsageRule> = {
     title: "AvatarMenu",
   },
   NotificationBadge: {
-    rule: "The count at the corner of the bell and the avatar. Zero hides it. A number above 99 shows as 99+. The fill is `base-bg-solid`, or `base-bg-brand-solid` for the `brand` tone, with `base-text-inverse`. Do not use red, because red is only for an error, a debt or a destructive action.",
+    rule: "The count at the corner of the bell and the avatar. Zero hides it. A number above 99 shows as 99+. The fill is `base-bg-solid`, or `base-bg-brand-solid` for the `brand` tone, paired with `base-text-inverse`. Do not use red, because red is only for an error, a debt or a destructive action.",
     title: "NotificationBadge",
   },
   NotificationBell: {
@@ -45,15 +46,19 @@ export const PARTS: Record<NotificationPart, UsageRule> = {
     title: "NotificationBell",
   },
   NotificationItem: {
-    rule: "One row of activity. A tap marks it as read and opens its page. It shows the picture from the notification, or an icon tile. Its text uses the list row levels in `src/components/ListRow/list-row.usage.ts`: a read row has the quiet name.",
+    rule: "One row of activity. A tap marks it as read and opens its page. Shows the notification image or an icon tile. The row defines its own text styles. Read notifications have a quieter title.",
     title: "NotificationItem",
   },
+  NotificationList: {
+    rule: "The activity rows with the loading, error and empty states. It has no header. Only NotificationPanel and NotificationSheet use it. It reads the store.",
+    title: "NotificationList",
+  },
   NotificationPanel: {
-    rule: "The activity list with its title and its actions. It reads the store. Set `inSheet` only in NotificationSheet.",
+    rule: "NotificationList in the popover of NotificationBell on a desktop, with the desktop header. It reads the store.",
     title: "NotificationPanel",
   },
   NotificationSheet: {
-    rule: "NotificationPanel in a sheet on a phone, with Clear all and Mark all read at the bottom. It reads the store.",
+    rule: "NotificationList in a sheet on a phone, with the phone header, the second sheet and Clear all and Mark all read at the bottom. It reads the store.",
     title: "NotificationSheet",
   },
   RequestCard: {
@@ -79,19 +84,19 @@ export const PLACEMENT_RULES: UsageRule[] = [
     title: "One place",
   },
   {
-    rule: "The bell keeps `comp-notification-bell-icon` on its icon, so it has the color of the wordmark. This is the exception in `ICON_RULES` of `button.usage.ts`.",
+    rule: "The bell keeps `comp-notification-bell-icon` on its icon so it matches the wordmark beside it. This is the exception in `ICON_RULES` of `button.usage.ts`.",
     title: "Bell color",
   },
   {
-    rule: "The ring of the badge has the color `base-bg-secondary_alt`, because the header has that background. The ring looks wrong on another surface. See the open questions. When HomeHeader moves to a new background token, the ring moves to the same token.",
+    rule: "The cutout ring of the badge uses `comp-home-page-bg`, matching the home header background. The ring looks wrong on another surface. See the open questions.",
     title: "Surface of the badge",
   },
   {
-    rule: "The parent of a badge must be `relative`. Set the position with `class`: the bell uses `top-0.5 right-0.5`, and the avatar and the home filter button use `-top-1 -right-1`.",
+    rule: "The parent of a badge must be `relative`. Set the corner offset with `class`: the bell uses `top-0.5 right-0.5`, and both the avatar and the home filter button use `-top-1 -right-1`.",
     title: "Position of the badge",
   },
   {
-    rule: "Keep the default `neutral` tone. The home filter button uses `brand`, because the button takes the brand fill of a selected FilterPill while a filter is on (SPZ-84). Do not use `brand` on another control without a decision of the user.",
+    rule: "Keep the default `neutral` tone. Only the home filter button uses `brand`, because the button switches to a brand-tinted secondary fill while a filter is active. Do not use `brand` on another control without user approval.",
     title: "Tone of the badge",
   },
   {
@@ -100,14 +105,14 @@ export const PLACEMENT_RULES: UsageRule[] = [
   },
 ];
 
-/** What the panel shows in each state. A Record makes the type check fail when a new state has no rule. */
+/** What NotificationList shows in each state. A Record makes the type check fail when a new state has no rule. */
 export const PANEL_STATES: Record<NotificationPanelState, UsageRule> = {
   empty: {
     rule: "The request finished and the list has no rows. The empty message shows.",
     title: "Empty",
   },
   error: {
-    rule: "The request failed and the list has no rows. The message and a Retry button show. A screen reader reads the message. When a later request fails, the old rows stay and the panel shows no error.",
+    rule: "The request failed and the list has no rows. The message and a Retry button show. A screen reader reads the message. When a later request fails, the old rows stay and the list shows no error.",
     title: "Error",
   },
   list: {
@@ -120,7 +125,7 @@ export const PANEL_STATES: Record<NotificationPanelState, UsageRule> = {
   },
 };
 
-/** Where the actions of the panel go. The user chose this layout in a prototype. */
+/** Where the actions of NotificationPanel and NotificationSheet go. The user chose this layout in a prototype. */
 export const HEADER_RULES: UsageRule[] = [
   {
     rule: "The header has the title, Mark all read, Clear all and the settings icon in one row. A popover has no close button, so the row has space for them.",
@@ -143,7 +148,7 @@ export const HEADER_RULES: UsageRule[] = [
 /** How a row works. */
 export const ROW_RULES: UsageRule[] = [
   {
-    rule: "An unread row has a tint (`comp-notification-tint`), a dot (`base-bg-brand-solid`) and a bolder title. The dot is on the top-right corner of the picture or the icon tile. Its ring has the color `base-bg-primary`, because the popover and the sheet have that surface. A screen reader reads the word Unread.",
+    rule: "An unread row has a tint (`comp-notification-tint`), a dot (`base-bg-brand-solid`) and a bolder title. The dot sits on the top-right corner of the picture or icon tile, with a `base-bg-primary` ring matching the popover and sheet surface. A screen reader reads the word Unread.",
     title: "Unread",
   },
   {
@@ -155,7 +160,7 @@ export const ROW_RULES: UsageRule[] = [
     title: "Text",
   },
   {
-    rule: "The icon has `base-text-muted` with no opacity, because WCAG 1.4.11 asks for 3:1. A device that can hover shows the dismiss button on hover or on keyboard focus at the `md` width. Other devices always show it.",
+    rule: "The dismiss icon uses `base-text-muted` at full opacity to meet the 3:1 WCAG 1.4.11 target. Devices that support hover reveal the button on hover or keyboard focus from the `md` breakpoint upward; touch devices always show it.",
     title: "Dismiss",
   },
 ];
@@ -171,7 +176,7 @@ export const REQUEST_RULES: UsageRule[] = [
     title: "While a request runs",
   },
   {
-    rule: "The card has `comp-notification-tint` and a `comp-notification-tint-line` ring. The tint is a plain surface in `SURFACE_RULE` of `button.usage.ts`.",
+    rule: "The card uses `comp-notification-tint` with a `comp-notification-tint-line` ring. That tint counts as a plain surface in `SURFACE_RULE` of `button.usage.ts`.",
     title: "Surface",
   },
 ];
@@ -222,8 +227,8 @@ export const OPEN_QUESTIONS = [
   'Must a new notification be read by a screen reader when it arrives? The store polls each 5 minutes, and only the name of the bell changes. Nothing is read at that time. The old `role="status"` on the badge did not do this, because a browser reads such a role reliably only on an element that was already there.',
   "Must Clear all ask for a confirm step? It removes all rows at once, and the app has no way to undo it.",
   "Where must focus go after the user dismisses a row or answers a request? The element goes away, so a keyboard user loses the place.",
-  "Which fill do the request card and an unread row use? They keep the faint 5% brand tint through `comp-notification-tint`. The token migration map gives `base-bg-brand-subtle`, which is darker and has the color of the brand icon tile. The prototype Notification tint (SPZ-114) compares the two. Do not change the tint until the user decides.",
-  "Must the ring of the badge follow the surface? Both callers are on `base-bg-secondary_alt`, so the fixed color is correct today.",
-  "Must the time of a row change in the dark theme? It has `base-text-muted`, and its contrast is 3.30:1 in the dark theme. WCAG 1.4.3 asks for 4.5:1. Other screens use this token too, so this is a question about the token.",
+  "Which fill should request cards and unread rows use? They currently keep the faint 5% brand tint via `comp-notification-tint`, whereas `base-bg-brand-subtle` is darker and matches the brand icon tile. Keep `comp-notification-tint` until the user decides.",
+  "Must the ring of the badge follow the surface? Both callers sit on `comp-home-page-bg`, so the fixed color is correct today.",
+  "Must the time of a row change in the dark theme? It uses `base-text-muted`, and its contrast is 3.30:1 in the dark theme. WCAG 1.4.3 asks for 4.5:1. Other screens use this token too, so this is a question about the token.",
   "Must the bell swing again each time? It swings when HomePage opens with unread activity and when the panel closes with unread activity left. It does not swing when a new notification arrives while the panel is closed and the count was already above zero.",
 ];

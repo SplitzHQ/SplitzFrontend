@@ -9,26 +9,26 @@ Follow these steps before you change UI code. The rules exist because a guess fr
 
 ## Before a UI change
 
-1. Read `src/components/component-index.ts`. Use the `use` field to choose the component.
-2. Read the file in the `usage` field of that entry. Do this before you write code.
-3. Find the facts that the rules depend on. For example, find the real background under a button. Do not infer the surface from a word such as "card".
-4. Follow the rules. After a visible change, look at the result in the browser, at phone width and at desktop width.
+1. Read `src/components/component-index.ts` and check each entry's `use` field to choose the right component.
+2. Read the usage file listed in that entry's `usage` field before writing code.
+3. Verify the concrete UI context required by the rules (for example, inspect the actual background token under a button instead of assuming from the word "card").
+4. Follow the rules, then inspect visible changes in the browser at both mobile and desktop widths.
 
-For the logo, an app icon or a brand color, also follow `.agents/skills/spz-brand-use/SKILL.md`.
+When touching the logo, app icons, or brand colors, also follow `.agents/skills/spz-brand-use/SKILL.md`.
 
 ## Text side by side uses one size
 
-Text in one row uses one font size. This rule applies to these pairs:
+Text on the same line uses one font size. This rule applies to pairs such as:
 
 - A title and its count, for example `Groups 6`.
 - A number and its unit, for example `6 groups`.
 - A label and its value or count, for example `To do 7/28`.
 
-Show the difference with color or font weight. Do not make one part smaller or larger than the other part.
+Use color or font weight to tell the parts apart. Keep both parts at the same font size.
 
-The rule applies in `src/` and in `devtools/`. Text on two lines is not side by side. For example, a large amount above a small caption is not in this rule.
+This rule applies in `src/` and `devtools/`. Text stacked on separate lines is outside this rule, such as a large amount above a small caption.
 
-If the text does not fit in a narrow place with one size, shorten the copy or let the row wrap. Do not make one part smaller to make it fit.
+If a narrow container cannot fit the text at one size, shorten the copy or let the line wrap. Do not shrink one part to make it fit.
 
 ## When the rules do not decide
 
@@ -55,17 +55,6 @@ Check the usage file when you change a file in `src/components/`. Update it in t
 - When a person must use the component
 
 Also check the design-system page of the component if `devtools/` exists. The page reads the usage file. Commit `devtools/` changes in the `devtools` repository.
-
-The type check rejects an attribute that a component does not declare as a prop (`checkUnknownProps` in `tsconfig.app.json`). `data-*`, `aria-*`, `role` and `hidden` are exempt. If a component must pass native attributes such as `id`, `title` or `tabindex` to its root element, put this block at the top of its file:
-
-```vue
-<!--
-  @fallthroughAttributes true
-  The type check accepts the native attributes of the root element, such as `id` or `tabindex`, on this component.
--->
-```
-
-The check then accepts only the attributes of that root element. Do not use the block to hide an error. For example, SButtonBase has a `<span>` root, so `href` on it does nothing. Put a real `<a>` or `<button>` around it.
 
 A new folder in `src/components/` needs an entry in `component-index.ts` and a usage file. The test `src/components/__tests__/component-index.spec.ts` fails without them.
 

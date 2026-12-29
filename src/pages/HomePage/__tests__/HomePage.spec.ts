@@ -1,17 +1,23 @@
+import { PiniaColada, useQueryCache } from "@pinia/colada";
 import { enableAutoUnmount, flushPromises, mount, RouterLinkStub } from "@vue/test-utils";
-import { createPinia, setActivePinia } from "pinia";
+import { createPinia } from "pinia";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { nextTick, ref } from "vue";
+import { nextTick } from "vue";
 
+import { GroupApi, type GroupBalanceDto, type GroupDto } from "@/backend";
+import { activeHomeFilter } from "@/pages/HomePage/filters";
+import HomePage from "@/pages/HomePage/HomePage.vue";
 import { useRouterHistoryStore } from "@/stores/routing-history";
 import { useUserStore } from "@/stores/user";
 
-import { homeFilter } from "../home-filter";
-import HomePage from "../HomePage.vue";
+const getGroups = vi.spyOn(GroupApi.prototype, "getGroups");
 
-const groupsState = ref<{ data: unknown[] | undefined; status: string }>({ data: [], status: "success" });
-const groupsAsyncStatus = ref("idle");
-const refetchGroups = vi.fn(() => Promise.resolve());
+beforeEach(() => {
+  localStorage.clear();
+  activeHomeFilter.value = "all";
+  getGroups.mockReset().mockResolvedValue([makeGroup("Paris trip")]);
+});
+enableAutoUnmount(afterEach);
 
 const NEW_USER_TITLE = "home-empty-state-title";
 const NO_RESULTS_CLEAR = '[data-testid="home-no-results-clear"]';
@@ -21,16 +27,13 @@ const FILTER_BUTTON = '[data-testid="home-filter"]';
 const FILTER_PILLS = '[data-testid="home-filter-pills"]';
 const TOTAL_BALANCE = '[data-testid="home-total-balance"]';
 
-// A sheet renders in a portal on the body. Each page unmounts after its test, so no sheet stays for the next test.
-enableAutoUnmount(afterEach);
-
-vi.mock("@pinia/colada", () => ({
-  useQuery: () => ({ asyncStatus: groupsAsyncStatus, refetch: refetchGroups, state: groupsState }),
-}));
-
 vi.mock("fluent-vue", () => ({
   useFluent: () => ({
-    $t: (key: string, args?: { keyword?: string }) => (args?.keyword ? `${key} ${args.keyword}` : key),
+    $t: (key: string, args?: { count?: number; keyword?: string }) => {
+      if (args?.keyword) return `${key} ${args.keyword}`;
+      if (args?.count !== undefined) return `${key} ${args.count}`;
+      return key;
+    },
   }),
 }));
 
@@ -44,23 +47,29 @@ vi.mock("@/libs/status-bar-color", () => ({
   useStatusBarTopColor: vi.fn(),
 }));
 
-/** Makes one group that has the fields the home page reads. */
-function makeGroup(name: string, hoursAgo = 0) {
+/** Builds a minimal `GroupDto` fixture for `HomePage` tests. */
+function makeGroup(name: string, hoursAgo = 0): GroupDto {
   return {
-    balances: [] as { balance: string; currency: string; user: { id: string } }[],
+    balances: [],
     groupId: name,
     lastActivityTime: new Date(Date.UTC(2026, 0, 1) - hoursAgo * 3_600_000),
     members: [],
+    membersIdHash: "",
     name,
     photo: null,
     transactionCount: 1,
   };
 }
 
-/** Makes a balance row of the user "me". */
-const myBalance = (amount: string, currency: string) => ({ balance: amount, currency, user: { id: "me" } });
+/** Builds a `GroupBalanceDto` entry belonging to user `"me"`. */
+const myBalance = (groupId: string, balance: string, currency: string): GroupBalanceDto => ({
+  balance,
+  currency,
+  groupId,
+  user: { id: "me", userName: "Me" },
+});
 
-/** Returns the names of the group rows, in the order of the page. */
+/** Extracts rendered group names in list order. */
 function rowNames(wrapper: ReturnType<typeof mountPage>, names: string[]) {
   return wrapper
     .findAll("li")
@@ -68,13 +77,14 @@ function rowNames(wrapper: ReturnType<typeof mountPage>, names: string[]) {
     .filter(Boolean);
 }
 
-/** Mounts the page without the header parts, which need the backend. Each slot of Layout renders. */
-function mountPage() {
+/** Mounts `HomePage` with header network widgets stubbed out. */
+function mountPage(pinia = createPinia()) {
   return mount(HomePage, {
     global: {
+      plugins: [pinia, PiniaColada],
       stubs: {
         AvatarMenu: true,
-        BrandTapLogo: true,
+        BrandTapWordmark: true,
         Layout: { template: "<div><slot name='header' /><slot /></div>" },
         NotificationBell: true,
         RouterLink: RouterLinkStub,
@@ -84,28 +94,31 @@ function mountPage() {
 }
 
 describe("HomePage rows", () => {
-  beforeEach(() => {
-    setActivePinia(createPinia());
-    localStorage.clear();
-    homeFilter.value = "all";
-  });
+  it("updates the total balance directly from group refetches without re-fetching user info", async () => {
+    const pinia = createPinia();
+    const userStore = useUserStore(pinia);
+    userStore.user = { id: "me" } as never;
+    const fetchUserInfo = vi.spyOn(userStore, "fetchUserInfo").mockResolvedValue(undefined);
+    getGroups.mockResolvedValueOnce([{ ...makeGroup("Paris trip"), balances: [myBalance("Paris trip", "20", "EUR")] }]);
+    const wrapper = mountPage(pinia);
+    await flushPromises();
 
-  it("reloads the total balance when the groups refetch, and not on the first answer", async () => {
-    groupsState.value = { data: [makeGroup("Paris trip")], status: "success" };
-    const fetchUserInfo = vi.spyOn(useUserStore(), "fetchUserInfo").mockResolvedValue(undefined);
-    mountPage();
-
+    expect(wrapper.get(TOTAL_BALANCE).text()).toContain("+");
     expect(fetchUserInfo).not.toHaveBeenCalled();
 
-    groupsState.value = { data: [makeGroup("Paris trip")], status: "success" };
-    await nextTick();
+    getGroups.mockResolvedValueOnce([
+      { ...makeGroup("Updated trip"), balances: [myBalance("Updated trip", "-50", "EUR")] },
+    ]);
+    await useQueryCache(pinia).invalidateQueries({ key: ["getGroups"] });
+    await flushPromises();
 
-    expect(fetchUserInfo).toHaveBeenCalledOnce();
+    expect(wrapper.get(TOTAL_BALANCE).text()).toContain("−");
+    expect(fetchUserInfo).not.toHaveBeenCalled();
   });
 
-  it("makes each group row a link to the group", () => {
-    groupsState.value = { data: [makeGroup("Paris trip")], status: "success" };
+  it("makes each group row a link to the group", async () => {
     const wrapper = mountPage();
+    await flushPromises();
 
     const row = wrapper.findAllComponents(RouterLinkStub).find((link) => link.text().includes("Paris trip"));
 
@@ -113,8 +126,8 @@ describe("HomePage rows", () => {
   });
 
   it("makes the Create group row a link that keeps the place to return to", async () => {
-    groupsState.value = { data: [makeGroup("Paris trip")], status: "success" };
     const wrapper = mountPage();
+    await flushPromises();
     const snapshot = vi.spyOn(useRouterHistoryStore(), "takeSnapshot").mockImplementation(() => undefined);
 
     const row = wrapper.get('[data-testid="home-create-group"]');
@@ -125,75 +138,69 @@ describe("HomePage rows", () => {
     expect(snapshot).toHaveBeenCalledOnce();
   });
 
-  it("puts the owed and the owing amounts of a group on two lines, each with its own label", () => {
-    const userStore = useUserStore();
+  it("puts the owed and the owing amounts of a group on two lines, each with its own label", async () => {
+    const pinia = createPinia();
+    const userStore = useUserStore(pinia);
     userStore.user = { id: "me" } as never;
-    groupsState.value = {
-      data: [
-        {
-          ...makeGroup("Ski trip"),
-          balances: [myBalance("1250", "USD"), myBalance("-34000", "JPY"), myBalance("-12", "EUR")],
-        },
-      ],
-      status: "success",
-    };
-    const wrapper = mountPage();
+    getGroups.mockResolvedValueOnce([
+      {
+        ...makeGroup("Ski trip"),
+        balances: [
+          myBalance("Ski trip", "1250", "USD"),
+          myBalance("Ski trip", "-34000", "JPY"),
+          myBalance("Ski trip", "-12", "EUR"),
+        ],
+      },
+    ]);
+    const wrapper = mountPage(pinia);
+    await flushPromises();
 
     const row = wrapper.findAllComponents(RouterLinkStub).find((link) => link.text().includes("Ski trip"))!;
-    const lines = row.findAll("p").filter((line) => /home-you-(lent|owe)/.test(line.text()));
+    const lines = row.findAll("p > span").filter((line) => /home-you-(lent|owe)/.test(line.text()));
 
-    expect(lines.map((line) => line.findAll("span")[0]?.text())).toEqual(["home-you-lent", "home-you-owe"]);
-    expect(lines[1]?.findAll(".text-base-text-error")).toHaveLength(2);
+    expect(lines.map((line) => line.get("span").text())).toEqual(["home-you-lent", "home-you-owe"]);
+    expect(lines.map((line) => line.findAll("number-flow-vue").length)).toEqual([1, 2]);
   });
 
-  it("says No expenses for a group with no expenses, and All settled up for a 0.00 balance", () => {
-    useUserStore().user = { id: "me" } as never;
-    groupsState.value = {
-      data: [
-        { ...makeGroup("New flat"), transactionCount: 0 },
-        { ...makeGroup("Book club", 1), balances: [myBalance("0.00", "USD")] },
-      ],
-      status: "success",
-    };
-    const wrapper = mountPage();
+  it("says No expenses for a group with no expenses, and All settled up for a 0.00 balance", async () => {
+    const pinia = createPinia();
+    useUserStore(pinia).user = { id: "me" } as never;
+    getGroups.mockResolvedValueOnce([
+      { ...makeGroup("New flat"), transactionCount: 0 },
+      { ...makeGroup("Book club", 1), balances: [myBalance("Book club", "0.00", "USD")] },
+    ]);
+    const wrapper = mountPage(pinia);
+    await flushPromises();
 
     const rows = wrapper.findAllComponents(RouterLinkStub);
     expect(rows.find((row) => row.text().includes("New flat"))?.text()).toContain("home-no-expenses");
     expect(rows.find((row) => row.text().includes("Book club"))?.text()).toContain("home-all-settled-up");
   });
 
-  it("shows the total in the most used currency with a sign, and opens the details only for two or more totals", () => {
-    const userStore = useUserStore();
-    userStore.user = {
-      balances: [
-        { balance: "-900", currency: "JPY" },
-        { balance: "20", currency: "EUR" },
-      ],
-      id: "me",
-    } as never;
-    groupsState.value = {
-      data: [
-        { ...makeGroup("Lisbon"), balances: [myBalance("20", "EUR")] },
-        { ...makeGroup("Tokyo", 1), balances: [myBalance("-900", "JPY")] },
-      ],
-      status: "success",
-    };
-    const wrapper = mountPage();
+  it("shows the total in the most used currency with a sign, and opens the details only for two or more totals", async () => {
+    const pinia = createPinia();
+    useUserStore(pinia).user = { id: "me" } as never;
+    getGroups.mockResolvedValueOnce([
+      { ...makeGroup("Lisbon"), balances: [myBalance("Lisbon", "20", "EUR")] },
+      { ...makeGroup("Tokyo", 1), balances: [myBalance("Tokyo", "-900", "JPY")] },
+    ]);
+    const wrapper = mountPage(pinia);
+    await flushPromises();
 
     const total = wrapper.get(TOTAL_BALANCE);
     expect(total.element.tagName).toBe("BUTTON");
-    expect(total.get(".text-base-text-success").text()).toMatch(/^\+/);
+    expect(total.text()).toContain("+");
 
-    userStore.user = { balances: [{ balance: "20", currency: "EUR" }], id: "me" } as never;
-    return nextTick().then(() => expect(wrapper.get(TOTAL_BALANCE).element.tagName).toBe("DIV"));
+    getGroups.mockResolvedValueOnce([{ ...makeGroup("Lisbon"), balances: [myBalance("Lisbon", "20", "EUR")] }]);
+    await useQueryCache(pinia).invalidateQueries({ key: ["getGroups"] });
+    await flushPromises();
+    expect(wrapper.get(TOTAL_BALANCE).element.tagName).toBe("DIV");
   });
 
-  it("sorts the rows by the pick in the filter sheet, and the sheet stays open", async () => {
-    groupsState.value = {
-      data: [makeGroup("Bali", 2), makeGroup("Aaron", 5), makeGroup("Camping", 1)],
-      status: "success",
-    };
+  it("sorts the rows from the filter sheet and keeps the sheet open", async () => {
+    getGroups.mockResolvedValueOnce([makeGroup("Bali", 2), makeGroup("Aaron", 5), makeGroup("Camping", 1)]);
     const wrapper = mountPage();
+    await flushPromises();
     const names = ["Aaron", "Bali", "Camping"];
 
     expect(rowNames(wrapper, names)).toEqual(["Camping", "Bali", "Aaron"]);
@@ -207,81 +214,92 @@ describe("HomePage rows", () => {
     expect(document.querySelector('[data-sort="name"]')?.getAttribute("aria-checked")).toBe("true");
   });
 
-  it("uses the sort that this device keeps, and ignores a value that is not a sort", () => {
-    groupsState.value = { data: [makeGroup("Bali", 2), makeGroup("Aaron", 5)], status: "success" };
-    localStorage.setItem("home-group-sort", "name");
-    expect(rowNames(mountPage(), ["Aaron", "Bali"])).toEqual(["Aaron", "Bali"]);
+  it.each([
+    ["name", ["Aaron", "Bali"]],
+    // "unsettled" was retired when the "Not settled" filter replaced it.
+    ["unsettled", ["Bali", "Aaron"]],
+    ["owed", ["Bali", "Aaron"]],
+  ])("uses the stored sort %s or falls back to recent", async (storedSort, expected) => {
+    getGroups.mockResolvedValueOnce([makeGroup("Bali", 2), makeGroup("Aaron", 5)]);
+    localStorage.setItem("home-group-sort", storedSort);
+    const wrapper = mountPage();
+    await flushPromises();
 
-    // "unsettled" was a sort before SPZ-84. A device that kept it gets the default.
-    localStorage.setItem("home-group-sort", "unsettled");
-    expect(rowNames(mountPage(), ["Aaron", "Bali"])).toEqual(["Bali", "Aaron"]);
+    expect(rowNames(wrapper, ["Aaron", "Bali"])).toEqual(expected);
   });
 });
 
-/** Opens the full filter sheet with the button in the search field. */
+/** Opens the full filter-and-sort sheet from the search field button. */
 async function openFilterSheet(wrapper: ReturnType<typeof mountPage>) {
   await wrapper.get(FILTER_BUTTON).trigger("click");
   await flushPromises();
 }
 
-/** Returns a button in the open sheet. The sheet renders in a portal on the body, so it is outside the wrapper. */
+/** Returns a button inside the open sheet portal mounted on `document.body`. */
 function sheetButton(selector: string) {
   const button = document.querySelector<HTMLButtonElement>(selector);
   if (!button) throw new Error(`No ${selector} in the sheet`);
   return button;
 }
 
-/** Returns the count in the tile of a condition. */
+/** Returns the numeric group count shown inside a filter tile. */
 function tileCount(filter: string) {
   return sheetButton(`[data-filter="${filter}"]`).textContent?.replace(/\D/g, "");
+}
+
+/** Mounts `HomePage` with one owed group, one owing group, and one settled group. */
+function mountFilteredPage() {
+  const pinia = createPinia();
+  useUserStore(pinia).user = { id: "me" } as never;
+  const owed = { ...makeGroup("Owed", 1), balances: [myBalance("Owed", "20", "USD")] };
+  const owes = { ...makeGroup("Owes", 2), balances: [myBalance("Owes", "-5", "USD")] };
+  const even = { ...makeGroup("Even", 3), balances: [myBalance("Even", "0", "USD")] };
+  getGroups.mockResolvedValueOnce([owed, owes, even]);
+  return mountPage(pinia);
 }
 
 describe("HomePage filter", () => {
   const names = ["Owed", "Owes", "Even"];
 
-  beforeEach(() => {
-    setActivePinia(createPinia());
-    localStorage.clear();
-    homeFilter.value = "all";
-    useUserStore().user = { id: "me" } as never;
-    const owed = { ...makeGroup("Owed", 1), balances: [myBalance("20", "USD")] };
-    const owes = { ...makeGroup("Owes", 2), balances: [myBalance("-5", "USD")] };
-    const even = { ...makeGroup("Even", 3), balances: [myBalance("0", "USD")] };
-    groupsState.value = { data: [owed, owes, even], status: "success" };
-  });
+  it("keeps the pill row inert and shows zero active filters when no filter is selected", async () => {
+    const wrapper = mountFilteredPage();
+    await flushPromises();
 
-  it("shows no pills and no badge while the filter is off", () => {
-    const wrapper = mountPage();
-
-    expect(wrapper.get(FILTER_PILLS).classes()).toContain("grid-rows-[0fr]");
-    expect(wrapper.get(FILTER_BUTTON).attributes("aria-label")).toBe("home-filter-button");
+    expect(wrapper.get(FILTER_PILLS).find("[inert]").exists()).toBe(true);
+    expect(wrapper.get(FILTER_BUTTON).attributes("aria-label")).toBe("home-filter-button 0");
     expect(rowNames(wrapper, names)).toEqual(["Owed", "Owes", "Even"]);
   });
 
-  it("keeps only the groups that match, shows the pills with the sort first, and hides Create group", async () => {
-    const wrapper = mountPage();
+  it("filters matching groups, reveals the sort and filter pills, and hides Create group", async () => {
+    const wrapper = mountFilteredPage();
+    await flushPromises();
 
     await openFilterSheet(wrapper);
     sheetButton('[data-filter="owe"]').click();
     await flushPromises();
 
     expect(rowNames(wrapper, names)).toEqual(["Owes"]);
-    expect(wrapper.get(FILTER_PILLS).classes()).toContain("grid-rows-[1fr]");
+    expect(wrapper.get(FILTER_PILLS).find("[inert]").exists()).toBe(false);
+    expect(wrapper.get(FILTER_BUTTON).attributes("aria-label")).toBe("home-filter-button 1");
     const pills = wrapper.get(FILTER_PILLS).findAll("button");
     expect(pills.map((pill) => pill.attributes("data-testid"))).toEqual(["home-sort-pill", "home-filter-pill"]);
     expect(pills[1]?.text()).toBe("home-filter-owe");
     expect(wrapper.find('[data-testid="home-create-group"]').exists()).toBe(false);
   });
 
-  it("counts the groups of each condition in the sheet", async () => {
-    await openFilterSheet(mountPage());
+  it("displays the matching group count inside each filter tile", async () => {
+    const wrapper = mountFilteredPage();
+    await flushPromises();
+
+    await openFilterSheet(wrapper);
 
     expect(["all", "unsettled", "owed", "owe"].map(tileCount)).toEqual(["3", "2", "1", "1"]);
   });
 
-  it("shows Clear in the sheet only when a filter is on, and Clear keeps the sort", async () => {
+  it("shows Clear in the full sheet only when a filter is active and preserves the sort", async () => {
     localStorage.setItem("home-group-sort", "name");
-    const wrapper = mountPage();
+    const wrapper = mountFilteredPage();
+    await flushPromises();
     await openFilterSheet(wrapper);
 
     expect(document.querySelector('[data-testid="home-filter-clear"]')).toBeNull();
@@ -295,9 +313,10 @@ describe("HomePage filter", () => {
     expect(localStorage.getItem("home-group-sort")).toBe("name");
   });
 
-  it("opens the sheet of one kind from a pill, and a choice there closes the sheet", async () => {
-    homeFilter.value = "owe";
-    const wrapper = mountPage();
+  it("opens a single-section sheet from a pill and closes it after choosing an option", async () => {
+    activeHomeFilter.value = "owe";
+    const wrapper = mountFilteredPage();
+    await flushPromises();
 
     await wrapper.get('[data-testid="home-filter-pill"]').trigger("click");
     await flushPromises();
@@ -310,51 +329,54 @@ describe("HomePage filter", () => {
     expect(document.querySelector("[data-filter]")).toBeNull();
   });
 
-  it("shows the empty state of the filter with the total, and its button clears the filter", async () => {
-    groupsState.value = { data: [{ ...makeGroup("Even"), balances: [myBalance("0", "USD")] }], status: "success" };
-    homeFilter.value = "owe";
-    const wrapper = mountPage();
+  it("shows the filter empty state alongside the total balance and clears the filter on tap", async () => {
+    const pinia = createPinia();
+    useUserStore(pinia).user = { id: "me" } as never;
+    getGroups.mockResolvedValueOnce([{ ...makeGroup("Even"), balances: [myBalance("Even", "0", "USD")] }]);
+    activeHomeFilter.value = "owe";
+    const wrapper = mountPage(pinia);
+    await flushPromises();
 
     expect(wrapper.text()).toContain("home-filter-empty-owe");
     expect(wrapper.find(TOTAL_BALANCE).exists()).toBe(true);
-    expect(wrapper.get('[role="status"]').text()).toBe("home-filter-empty-owe");
+    expect(wrapper.findAll('[role="status"]').map((status) => status.text())).toContain("home-filter-empty-owe");
 
     await wrapper.get(NO_RESULTS_CLEAR).trigger("click");
 
-    expect(homeFilter.value).toBe("all");
+    expect(activeHomeFilter.value).toBe("all");
     expect(wrapper.text()).toContain("Even");
   });
 
-  it("keeps the filter when the page mounts again", () => {
-    homeFilter.value = "owed";
-    mountPage().unmount();
+  it("preserves the active filter when HomePage remounts", async () => {
+    activeHomeFilter.value = "owed";
+    const firstMount = mountFilteredPage();
+    await flushPromises();
+    firstMount.unmount();
 
-    expect(rowNames(mountPage(), names)).toEqual(["Owed"]);
+    const secondMount = mountFilteredPage();
+    await flushPromises();
+
+    expect(rowNames(secondMount, names)).toEqual(["Owed"]);
   });
 });
 
 describe("HomePage search states", () => {
-  beforeEach(() => {
-    setActivePinia(createPinia());
-    homeFilter.value = "all";
-  });
-
   it("shows the no-result state, not the new-user state, when the search finds no group", async () => {
-    groupsState.value = { data: [makeGroup("Paris trip")], status: "success" };
     const wrapper = mountPage();
+    await flushPromises();
 
     await wrapper.get("input").setValue("  zzz ");
 
     expect(wrapper.get("h2").text()).toBe("home-no-results-title zzz");
-    expect(wrapper.get('[role="status"]').text()).toBe("home-no-results-title zzz");
+    expect(wrapper.findAll('[role="status"]').map((status) => status.text())).toContain("home-no-results-title zzz");
     expect(wrapper.text()).not.toContain(NEW_USER_TITLE);
     expect(wrapper.find('[data-testid="home-create-group"]').exists()).toBe(true);
     expect(wrapper.find(FILTER_PILLS).exists()).toBe(false);
   });
 
   it("shows the group and no no-result state when the search finds a group", async () => {
-    groupsState.value = { data: [makeGroup("Paris trip")], status: "success" };
     const wrapper = mountPage();
+    await flushPromises();
 
     await wrapper.get("input").setValue("PARIS");
 
@@ -364,8 +386,8 @@ describe("HomePage search states", () => {
   });
 
   it("treats a keyword of only spaces as no search", async () => {
-    groupsState.value = { data: [makeGroup("Paris trip")], status: "success" };
     const wrapper = mountPage();
+    await flushPromises();
 
     await wrapper.get("input").setValue("   ");
 
@@ -374,8 +396,8 @@ describe("HomePage search states", () => {
   });
 
   it("returns to the list when the user taps the clear button of the no-result state", async () => {
-    groupsState.value = { data: [makeGroup("Paris trip")], status: "success" };
     const wrapper = mountPage();
+    await flushPromises();
 
     await wrapper.get("input").setValue("zzz");
     await wrapper.get(NO_RESULTS_CLEAR).trigger("click");
@@ -386,8 +408,9 @@ describe("HomePage search states", () => {
   });
 
   it("shows the new-user state when the user has no groups, also during a search", async () => {
-    groupsState.value = { data: [], status: "success" };
+    getGroups.mockResolvedValueOnce([]);
     const wrapper = mountPage();
+    await flushPromises();
 
     expect(wrapper.text()).toContain(NEW_USER_TITLE);
 
@@ -409,61 +432,68 @@ function contentButtons(wrapper: ReturnType<typeof mountPage>) {
 describe("HomePage empty state", () => {
   const FLOATING_BUTTON = 'button.fixed[aria-label="home-button-record-expense"]';
 
-  beforeEach(() => {
-    setActivePinia(createPinia());
-    groupsAsyncStatus.value = "idle";
-  });
-
-  it("offers only Create group, with no floating button, to a person with no groups and no friends", () => {
-    groupsState.value = { data: [], status: "success" };
-    useUserStore().user = { friends: [], id: "me" } as never;
-    const wrapper = mountPage();
+  it("offers only Create group, with no floating button, to a person with no groups and no friends", async () => {
+    const pinia = createPinia();
+    useUserStore(pinia).user = { friends: [], id: "me" } as never;
+    getGroups.mockResolvedValueOnce([]);
+    const wrapper = mountPage(pinia);
+    await flushPromises();
 
     expect(contentButtons(wrapper)).toEqual(["home-button-create-group"]);
     expect(wrapper.find(FLOATING_BUTTON).exists()).toBe(false);
   });
 
-  it("puts Create group above Record new expense when the person has a friend", () => {
-    groupsState.value = { data: [], status: "success" };
-    useUserStore().user = { friends: [{ friendUser: { id: "f1" } }], id: "me" } as never;
-    const wrapper = mountPage();
+  it("puts Create group above Record new expense when the person has a friend", async () => {
+    const pinia = createPinia();
+    useUserStore(pinia).user = { friends: [{ friendUser: { id: "f1" } }], id: "me" } as never;
+    getGroups.mockResolvedValueOnce([]);
+    const wrapper = mountPage(pinia);
+    await flushPromises();
 
     expect(contentButtons(wrapper)).toEqual(["home-button-create-group", "home-button-record-expense"]);
     expect(wrapper.find(FLOATING_BUTTON).exists()).toBe(false);
   });
 
   it("keeps the floating button while the groups load and when the person has groups", async () => {
-    groupsState.value = { data: undefined, status: "pending" };
+    let resolveRequest!: (groups: GroupDto[]) => void;
+    getGroups.mockReturnValueOnce(
+      new Promise<GroupDto[]>((resolve) => {
+        resolveRequest = resolve;
+      })
+    );
     const wrapper = mountPage();
+    await nextTick();
 
     expect(wrapper.find(FLOATING_BUTTON).exists()).toBe(true);
 
-    groupsState.value = { data: [makeGroup("Paris trip")], status: "success" };
-    await nextTick();
+    resolveRequest([makeGroup("Paris trip")]);
+    await flushPromises();
 
     expect(wrapper.find(FLOATING_BUTTON).exists()).toBe(true);
   });
 });
 
 describe("HomePage load states", () => {
-  beforeEach(() => {
-    setActivePinia(createPinia());
-    groupsAsyncStatus.value = "idle";
-    refetchGroups.mockClear();
-  });
-
   it("shows a skeleton that a screen reader skips, and reads the loading text, during the first load", async () => {
-    groupsState.value = { data: undefined, status: "pending" };
+    let resolveRequest!: (groups: GroupDto[]) => void;
+    const request = new Promise<GroupDto[]>((resolve) => {
+      resolveRequest = resolve;
+    });
+    getGroups.mockReturnValueOnce(request);
     const wrapper = mountPage();
     await nextTick();
 
     expect(wrapper.get(SKELETON).attributes("aria-hidden")).toBe("true");
     expect(wrapper.text()).toContain("home-status-loading");
+
+    resolveRequest([]);
+    await flushPromises();
   });
 
-  it("shows a notice with a retry button when the first load fails", async () => {
-    groupsState.value = { data: undefined, status: "error" };
+  it("shows a retry notice when the first load fails and shows groups when the retry succeeds", async () => {
+    getGroups.mockRejectedValueOnce(new Error("Groups unavailable"));
     const wrapper = mountPage();
+    await flushPromises();
 
     const notice = wrapper.get(LOAD_ERROR);
 
@@ -472,24 +502,43 @@ describe("HomePage load states", () => {
     expect(wrapper.find(SKELETON).exists()).toBe(false);
 
     await notice.get("button").trigger("click");
+    await flushPromises();
 
-    expect(refetchGroups).toHaveBeenCalledOnce();
+    expect(wrapper.find(LOAD_ERROR).exists()).toBe(false);
+    expect(wrapper.text()).toContain("Paris trip");
   });
 
-  it("keeps the notice and shows the loading button during a retry", async () => {
-    groupsState.value = { data: undefined, status: "error" };
+  it("keeps the notice during a retry and restores the button if the retry fails", async () => {
+    let rejectRetry!: (error: Error) => void;
+    const retryRequest = new Promise<GroupDto[]>((_, reject) => {
+      rejectRetry = reject;
+    });
+    getGroups.mockRejectedValueOnce(new Error("Groups unavailable")).mockReturnValueOnce(retryRequest);
     const wrapper = mountPage();
+    await flushPromises();
 
-    groupsAsyncStatus.value = "loading";
-    await nextTick();
+    await wrapper.get(`${LOAD_ERROR} button`).trigger("click");
 
     expect(wrapper.get(`${LOAD_ERROR} button`).attributes("aria-busy")).toBe("true");
     expect(wrapper.text()).toContain("home-status-loading");
+
+    rejectRetry(new Error("Groups still unavailable"));
+    await flushPromises();
+
+    expect(wrapper.get(`${LOAD_ERROR} button`).attributes("aria-busy")).toBeUndefined();
+    expect(wrapper.findAll('[role="status"]').map((status) => status.text())).toContain("home-error-loading-groups");
   });
 
-  it("keeps the old list and shows no notice when a refresh fails", () => {
-    groupsState.value = { data: [makeGroup("Paris trip")], status: "error" };
-    const wrapper = mountPage();
+  it("keeps the old list and shows no notice when a refresh fails", async () => {
+    const pinia = createPinia();
+    const wrapper = mountPage(pinia);
+    await flushPromises();
+    getGroups.mockRejectedValueOnce(new Error("Groups unavailable"));
+
+    await useQueryCache(pinia)
+      .invalidateQueries({ key: ["getGroups"] })
+      .catch(() => {});
+    await flushPromises();
 
     expect(wrapper.find(LOAD_ERROR).exists()).toBe(false);
     expect(wrapper.text()).toContain("Paris trip");

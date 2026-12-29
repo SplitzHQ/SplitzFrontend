@@ -10,10 +10,10 @@ import config from "@/backend/config";
 import HeaderMobileSecondary from "@/components/Header/Mobile/Secondary/HeaderMobileSecondary.vue";
 import Layout from "@/components/Layout/Layout.vue";
 import SButton from "@/components/SButton/SButton.vue";
+import SelectableRow from "@/components/SelectableRow/SelectableRow.vue";
+import TransactionItemContent from "@/components/TransactionItem/TransactionItemContent.vue";
 import { formatCurrency } from "@/libs/format-currency";
 import { useInvoiceStore } from "@/stores/invoice";
-
-import SelectableTransactionItem from "./SelectableTransactionItem.vue";
 
 const { $t } = useFluent();
 const route = useRoute();
@@ -105,13 +105,14 @@ const handleNext = () => {
         <div class="-mx-2 flex flex-1 flex-col gap-3 overflow-y-auto px-2 pb-28">
           <div v-for="group in groupedTransactions" :key="group.date" class="flex flex-col gap-1">
             <p class="px-2 text-sm font-semibold text-base-text-primary">{{ group.label }}</p>
-            <SelectableTransactionItem
+            <SelectableRow
               v-for="tx in group.transactions"
               :key="tx.transactionId"
-              :transaction="tx"
               :selected="!!tx.transactionId && invoiceStore.invoice.transactionIds.includes(tx.transactionId)"
               @toggle="tx.transactionId && invoiceStore.toggleTransaction(tx.transactionId)"
-            />
+            >
+              <TransactionItemContent :transaction="tx" />
+            </SelectableRow>
           </div>
 
           <!-- Empty State -->
