@@ -16,6 +16,20 @@ Follow these steps before you change UI code. The rules exist because a guess fr
 
 When touching the logo, app icons, or brand colors, also follow `.agents/skills/spz-brand-use/SKILL.md`.
 
+## Text side by side uses one size
+
+Text on the same line uses one font size. This rule applies to pairs such as:
+
+- A title and its count, for example `Groups 6`.
+- A number and its unit, for example `6 groups`.
+- A label and its value or count, for example `To do 7/28`.
+
+Use color or font weight to tell the parts apart. Keep both parts at the same font size.
+
+This rule applies in `src/` and `devtools/`. Text stacked on separate lines is outside this rule, such as a large amount above a small caption.
+
+If a narrow container cannot fit the text at one size, shorten the copy or let the line wrap. Do not shrink one part to make it fit.
+
 ## When the rules do not decide
 
 Stop and ask the user when one of these conditions is true:
