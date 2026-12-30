@@ -208,7 +208,7 @@ export const BASE_STEPS: Record<string, ThemedRef> = {
   "base-text-quaternary": "N9",
   "base-text-quinary": "N9",
   "base-text-secondary": "N10",
-  "base-text-success": "S11",
+  "base-text-success": { dark: "S11", light: "S9" },
   "base-text-tertiary": "N10",
 };
 
@@ -272,13 +272,17 @@ export const SEMANTIC_TOKENS: Record<string, SemanticDefinition> = {
     value: "N1",
   },
   "base-text-muted": { replaces: ["base-text-quaternary", "base-text-quinary", "base-fg-quaternary"], value: "N9" },
+  // Shares the error red scale with `base-text-danger`, but represents money the user owes rather than an error.
+  "base-text-owe": { replaces: [], value: "E11" },
   "base-text-placeholder": { replaces: ["base-fg-placeholder"], value: "N8" },
   "base-text-primary": { replaces: ["base-fg-primary", "base-fg-primary_hover"], value: "N12" },
   "base-text-secondary": {
     replaces: ["base-text-tertiary", "base-fg-secondary", "base-fg-secondary_hover", "base-fg-tertiary"],
     value: "N10",
   },
-  "base-text-success": { replaces: [], value: "S11" },
+  // Light mode uses step 9 for a brighter, more saturated green than step 11. Contrast is 4.6:1 on white, 4.2:1 on a
+  // card, and 3.9:1 on the subtle success fill.
+  "base-text-success": { replaces: [], value: { dark: "S11", light: "S9" } },
   "base-text-warning": { replaces: [], value: "W11" },
 };
 
@@ -332,6 +336,17 @@ function statusBadgeTone(tone: "error" | "success" | "warning"): Record<string, 
  * Group rules live in `src/assets/color.usage.ts`.
  */
 export const COMPONENT_TOKENS: Record<string, ThemedRef> = {
+  // Thin inner border around avatar photos so pale or dark edges stay separated from the background. Initial tiles omit it.
+  "comp-avatar-picture-line": { dark: "core-alpha-white-10", light: "core-alpha-black-5" },
+  // Hover and pressed steps for solid and soft destructive buttons, since the semantic layer only holds rest fills.
+  "comp-button-destructive-bg-hover": "E10",
+  "comp-button-destructive-bg-pressed": "E11",
+  // Focus ring stays red on destructive buttons; `base-border-danger` is reserved for fields with validation errors.
+  "comp-button-destructive-ring": "E9",
+  "comp-button-destructive-soft-bg-hover": "E4",
+  "comp-button-destructive-soft-bg-pressed": "E5",
+  "comp-button-primary-bg-hover": { dark: "B11", light: "B10" },
+  "comp-button-primary-bg-pressed": "B11",
   "comp-button-outline-bg-hover": neutralAlpha(5),
   "comp-button-outline-bg-pressed": neutralAlpha(10),
   "comp-button-outline-border": { dark: "core-alpha-white-30", light: "core-alpha-black-20" },
@@ -340,10 +355,23 @@ export const COMPONENT_TOKENS: Record<string, ThemedRef> = {
   "comp-button-secondary-bg": "core-alpha-brand-20",
   "comp-button-secondary-bg-hover": "core-alpha-brand-30",
   "comp-button-secondary-bg-pressed": "core-alpha-brand-40",
+  // Hover and pressed fill for clickable `base-bg-secondary` cards (such as the home total balance card).
+  // Kept on solid N3 because translucent semantic hover fills shift the card surface too strongly.
+  "comp-card-bg-hover": "N3",
+  // Translucent brand tile behind empty-state icons so the tint adapts to whatever surface sits underneath.
+  "comp-empty-state-icon-bg": "core-alpha-brand-10",
+  // Background for the home screen header and status bar: slightly tinted in light mode, equal to the page in dark mode.
+  "comp-home-page-bg": { dark: "N1", light: "N2" },
   // Dark mode needs an intermediate step between the page surface and `N2` because `N2` looks too bright on a row hover;
   // 3% white lands roughly halfway.
   "comp-row-bg-hover": { dark: "core-alpha-white-3", light: "base-bg-secondary" },
   "comp-row-bg-pressed": { dark: "core-alpha-white-3", light: "base-bg-secondary" },
+  // Subtle brand tint for request cards and unread notification rows. Lighter than `base-bg-brand-subtle` so the icon
+  // tile on an unread row stays distinct.
+  "comp-notification-tint": "core-alpha-brand-5",
+  "comp-notification-tint-line": "core-alpha-brand-10",
+  // Matches the Splitz wordmark color sitting beside the bell in the home header.
+  "comp-notification-bell-icon": "util-color-brand-700",
   "comp-search-filter-bg": "core-alpha-brand-10",
   "comp-search-filter-bg-hover": "core-alpha-brand-20",
   "comp-search-filter-bg-pressed": "core-alpha-brand-30",
@@ -364,6 +392,8 @@ export const COMPONENT_TOKENS: Record<string, ThemedRef> = {
       [`comp-palette-${family}-icon`, `util-color-${family}-600`],
     ])
   ),
+  // Translucent circle behind icons in `ColoredButton` tiles on the review page (white in light mode, near-black in dark mode).
+  "comp-palette-action-icon-bg": "util-alpha-white-70",
   ...Object.fromEntries(
     ACTION_FAMILIES.flatMap((family) => [
       [`comp-palette-${family}-fill-hover`, `util-color-${family}-100`],

@@ -143,11 +143,11 @@ export const SURFACE_RULE: {
     "Read the real background under the button. A surface is plain only when the token is in this list. Each row shows the contrast of the secondary fill on that token.",
   plain: [
     { dark: 1.33, light: 1.21, token: "base-bg-primary" },
-    { dark: 1.33, light: 1.2, token: "base-bg-secondary_alt" },
-    { dark: 1.34, light: 1.2, token: "core-alpha-brand-5" },
+    { dark: 1.33, light: 1.2, token: "comp-home-page-bg" },
+    { dark: 1.34, light: 1.2, token: "comp-notification-tint" },
   ],
   tinted:
-    "Every other surface is tinted. For example: base-bg-secondary, base-bg-brand, core-alpha-brand-10, util-alpha-black-5, all util-color tokens, gradients and photos.",
+    "Every other surface is tinted. For example: base-bg-secondary, base-bg-subtle, base-bg-brand-subtle, the subtle status fills, all comp-palette tokens, gradients and photos.",
 };
 
 /** When to use a size step. */
@@ -268,7 +268,7 @@ export const ICON_RULES: UsageRule[] = [
     title: "Side",
   },
   {
-    rule: "The bell in the home header uses text-util-color-brand-700, to match the Splitz wordmark in the same row.",
+    rule: "The bell in the home header uses `comp-notification-bell-icon` so it matches the Splitz wordmark in the same row.",
     title: "Exception",
   },
 ];
@@ -366,5 +366,5 @@ export const ACCESSIBILITY_NOTES = [
  * Remove a question when the user decides it, and write the decision into the rules above.
  */
 export const OPEN_QUESTIONS = [
-  "Can secondary replace outline on some tinted surfaces? The translucent fill of secondary has a contrast of 1.19 or more on core-alpha-brand-10, base-bg-brand and base-bg-secondary in both themes. The user will decide later. Keep the surface rule and the current buttons until then.",
+  "Can secondary replace outline on some tinted surfaces? The translucent fill of secondary has a contrast of 1.19 or more on base-bg-brand-subtle and base-bg-secondary in both themes. The user will decide later. Keep the surface rule and the current buttons until then.",
 ];

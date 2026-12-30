@@ -190,7 +190,7 @@ function suppressClickAfterDrag(event: MouseEvent): void {
 <template>
   <div
     v-bind="{ ...$attrs, 'aria-label': undefined }"
-    class="track w-fit max-w-full min-w-0 rounded-full border border-core-alpha-brand-5 bg-core-alpha-brand-5"
+    class="track w-fit max-w-full min-w-0 rounded-full border border-comp-segment-track bg-comp-segment-track"
     :data-pressed="isPressed ? '' : undefined"
   >
     <!-- Native touch scrolling preserves platform momentum and rubber-band overscroll behavior. -->
@@ -221,7 +221,7 @@ function suppressClickAfterDrag(event: MouseEvent): void {
           v-if="items[model] !== undefined"
           data-segment-selection
           :class="[
-            'absolute top-0 left-0 rounded-full bg-core-alpha-brand-20',
+            'absolute top-0 left-0 rounded-full bg-comp-segment-selected',
             isIndicatorTransitionEnabled && 'transition-[transform,width,height] duration-state ease-standard',
           ]"
           :style="indicatorStyle"

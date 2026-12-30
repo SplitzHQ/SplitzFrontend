@@ -40,7 +40,7 @@ const { $t } = useFluent();
 /** Icons for each filter tile. The two debt filters match the amount colors used in group rows. */
 const FILTER_TILE_ICONS: Record<HomeFilter, { class?: string; icon: Component }> = {
   all: { icon: PhSquaresFour },
-  owe: { class: "text-base-text-error", icon: PhArrowUpRight },
+  owe: { class: "text-base-text-owe", icon: PhArrowUpRight },
   owed: { class: "text-base-text-success", icon: PhArrowDownLeft },
   unsettled: { icon: PhCircleHalf },
 };
@@ -144,7 +144,7 @@ function selectSort(nextSort: HomeSort): void {
               :class="[
                 'flex min-h-20 touch-manipulation flex-col items-start justify-between gap-2 rounded-2xl border p-3 text-left select-none',
                 'transition-[color,background-color,border-color,scale] duration-state ease-standard active:scale-98',
-                'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-base-border-brand-solid',
+                'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-base-focus-ring',
                 FILTER_PILL_STATE_CLASS[option === filter ? 'selected' : 'idle'],
               ]"
               @click="selectFilter(option)"

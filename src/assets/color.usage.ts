@@ -66,6 +66,7 @@ export const SEMANTIC_TOKENS = [
   "base-text-danger",
   "base-text-success",
   "base-text-warning",
+  "base-text-owe",
   "base-bg-primary",
   "base-bg-secondary",
   "base-bg-floating",
@@ -229,7 +230,8 @@ export const SEMANTIC_RULES: Record<SemanticToken, TokenRule> = {
     use: "A link, a brand icon or a selected label.",
   },
   "base-text-danger": {
-    avoid: "Do not put it on a solid danger fill. Do not use it for a negative amount that is not an error.",
+    avoid:
+      "Do not put it on a solid danger fill. Do not use it for money that the user owes, because owing money is not an error. Use `base-text-owe` instead.",
     typical: "An error message, a destructive label.",
     use: "The text and the icon of an error or a dangerous action.",
   },
@@ -249,6 +251,12 @@ export const SEMANTIC_RULES: Record<SemanticToken, TokenRule> = {
     typical: "A date, a payer, a group label, a secondary icon.",
     use: "The least important reading text: a date, a payer, a group label or a secondary icon.",
   },
+  "base-text-owe": {
+    avoid:
+      "Do not use it for errors or destructive actions; use `base-text-danger`. Do not use it for money owed to the user; use `base-text-success`.",
+    typical: "The total on BalanceCard when the user owes money, and the owes tone of AmountChip.",
+    use: "Amounts and direction icons for money the user owes. It shares the red scale of `base-text-danger` under a distinct role.",
+  },
   "base-text-placeholder": {
     avoid: "Do not use it for an empty state or a loading message.",
     typical: "The hint in TextInput.",
@@ -265,7 +273,8 @@ export const SEMANTIC_RULES: Record<SemanticToken, TokenRule> = {
     use: "A list row, a description, or a control that a person must read.",
   },
   "base-text-success": {
-    avoid: "Do not put it on a solid fill.",
+    avoid:
+      "Do not put it on a solid fill. Avoid using it for long body copy: in light mode it uses step 9 and sits below 4.5:1 on cards and on its subtle fill.",
     typical: "A paid status, a success icon.",
     use: "The text and the icon of a success.",
   },
@@ -286,6 +295,11 @@ export interface ComponentTokenRule {
 
 /** The groups of the component tokens. A test checks that each `comp-*` token is in exactly one group. */
 export const COMPONENT_TOKEN_RULES: Record<string, ComponentTokenRule> = {
+  avatarLine: {
+    avoid: "Do not use outside `Avatar` photos. Use `base-border-*` for controls and containers.",
+    pattern: /^comp-avatar-/,
+    use: "Thin inner border around avatar photos. Translucent so it stays visible even when a photo edge matches the page background.",
+  },
   avatarPalette: {
     avoid: "Do not use it for a category color. Use the main palette group.",
     pattern: /^comp-palette-avatar-/,
@@ -306,10 +320,37 @@ export const COMPONENT_TOKEN_RULES: Record<string, ComponentTokenRule> = {
     pattern: /^comp-button-secondary-/,
     use: "The translucent fill of the secondary button. It takes the hue of the surface.",
   },
+  buttonSolid: {
+    avoid: "Do not use outside `SButtonBase`. Use `base-bg-brand-solid` or `base-bg-danger-*` for resting fills.",
+    pattern: /^comp-button-(primary|destructive)-/,
+    use: "Hover, pressed, and focus-ring tokens for primary, destructive, and soft-destructive buttons.",
+  },
+  cardHover: {
+    avoid:
+      "Do not use on list rows (use `LIST_ROW_CLASS`) or on cards with another base fill, because N3 is calibrated specifically for `base-bg-secondary`.",
+    pattern: /^comp-card-/,
+    use: "Hover and pressed fill for clickable `base-bg-secondary` cards, such as the home total balance card.",
+  },
+  emptyState: {
+    avoid: "Do not use outside empty-state icon tiles. Use `base-bg-brand-subtle` for general light brand fills.",
+    pattern: /^comp-empty-state-/,
+    use: "Translucent brand tile behind empty-state icons so it adapts to page and card surfaces.",
+  },
+  homePage: {
+    avoid: "Do not use outside `HomePage`, `HomeHeader`, and home header badges. Use `base-bg-primary` on other pages.",
+    pattern: /^comp-home-/,
+    use: "Background of the home screen header, status bar, and badge cutout rings. Matches card gray in light mode and the page background in dark mode.",
+  },
+  notification: {
+    avoid:
+      "Do not use outside `Notification` components. Use `base-bg-brand-subtle` for general light brand fills and `base-text-brand` for other brand icons.",
+    pattern: /^comp-notification-/,
+    use: "Faint brand tint and ring for request cards and unread rows, plus the home header bell icon color matching the wordmark.",
+  },
   palette: {
     avoid: "Do not use it for a status. The color shows which item it is, and not a state.",
     pattern: /^comp-palette-(?!avatar-)/,
-    use: "Data colors: the main categories and the action tiles on the review page. See `src/components/Category/category.usage.ts`.",
+    use: "Data colors for categories and review-page action tiles. `comp-palette-action-icon-bg` tints the icon badge inside action tiles at 70% opacity. See `src/components/Category/category.usage.ts`.",
   },
   row: {
     avoid: "Use only for hover and pressed states on interactive rows.",

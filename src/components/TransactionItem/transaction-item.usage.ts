@@ -56,7 +56,7 @@ export const CONTENT_RULES: UsageRule[] = [
     title: "Balance",
   },
   {
-    rule: "An amount that the user gets uses `base-text-success`, and an amount that the user owes uses `base-text-error`. All text that shows money that the user gets uses `base-text-success`, for example on BalanceCard and HomePage. An icon keeps `util-color-success-600`.",
+    rule: "An amount owed to the user uses `base-text-success`, and an amount the user owes uses `base-text-owe`. All text showing money owed to the user uses `base-text-success`, for example on BalanceCard and HomePage. An icon keeps `util-color-success-600`.",
     title: "Amount color",
   },
   {

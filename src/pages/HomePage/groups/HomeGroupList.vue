@@ -72,7 +72,7 @@ function pinLeavingRow(row: Element): void {
           <template #title>{{ $t("home-button-create-group") }}</template>
           <template #leading>
             <div
-              class="flex size-12 shrink-0 items-center justify-center rounded-xl border border-dashed border-base-border-secondary text-util-color-brand-700"
+              class="flex size-12 shrink-0 items-center justify-center rounded-xl border border-dashed border-base-border-subtle text-base-text-brand"
             >
               <PhUsers class="size-5" />
             </div>

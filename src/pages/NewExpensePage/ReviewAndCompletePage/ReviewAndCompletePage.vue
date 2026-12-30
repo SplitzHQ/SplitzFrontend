@@ -1,23 +1,32 @@
 <script setup lang="ts">
-import { PhForkKnife, PhImageSquare, PhMapPin, PhPencil } from "@phosphor-icons/vue";
+import { PhCheck, PhForkKnife, PhImageSquare, PhMapPin, PhPencil } from "@phosphor-icons/vue";
 import { useFluent } from "fluent-vue";
 import { storeToRefs } from "pinia";
-import { computed, ref } from "vue";
+import { computed, ref, type Component } from "vue";
 
 import HeaderMobileSecondary from "@/components/Header/Mobile/Secondary/HeaderMobileSecondary.vue";
 import Layout from "@/components/Layout/Layout.vue";
 import Notice from "@/components/Notice/Notice.vue";
 import SButton from "@/components/SButton/SButton.vue";
+import StatusBadge from "@/components/StatusBadge/StatusBadge.vue";
 import { getCategory } from "@/libs/categories";
 import { useRouterHistoryStore } from "@/stores/routing-history";
 import { useTransactionStore } from "@/stores/transaction";
 
 import AddExpenseDetailsSheet from "./AddExpenseDetailsSheet.vue";
-import BackgroundCheckCircle from "./BackgroundCheckCircle.svg";
 import ColoredButton from "./ColoredButton.vue";
 import GroupCard from "./GroupCard.vue";
 import SelectCategorySheet from "./SelectCategorySheet.vue";
 import TransactionInfoCard from "./TransactionInfoCard.vue";
+
+interface QuickDetailAction {
+  buttonClass: string;
+  icon: Component;
+  iconClass: string;
+  labelClass: string;
+  labelKey: string;
+  onClick: () => void;
+}
 
 const { $t } = useFluent();
 const routerHistoryStore = useRouterHistoryStore();
@@ -28,7 +37,6 @@ const showDetailsSheet = ref(false);
 const showCategorySheet = ref(false);
 const isSubmitting = ref(false);
 const saveFailed = ref(false);
-const bgUrl = `url("${BackgroundCheckCircle}")`;
 
 const selectedCategory = computed({
   get: () => getCategory(transaction.value.icon),
@@ -37,6 +45,54 @@ const selectedCategory = computed({
   },
 });
 
+// Keep full Tailwind palette class strings static so Tailwind includes every utility.
+const quickDetailActions: QuickDetailAction[] = [
+  {
+    buttonClass:
+      "bg-comp-palette-clearblue-fill hover:bg-comp-palette-clearblue-fill-hover active:bg-comp-palette-clearblue-fill-pressed",
+    icon: PhPencil,
+    iconClass: "text-comp-palette-clearblue-icon",
+    labelClass: "text-comp-palette-clearblue-label",
+    labelKey: "new-expense-review-button-name",
+    onClick: () => {
+      showDetailsSheet.value = true;
+    },
+  },
+  {
+    buttonClass:
+      "bg-comp-palette-purple-fill hover:bg-comp-palette-purple-fill-hover active:bg-comp-palette-purple-fill-pressed",
+    icon: PhForkKnife,
+    iconClass: "text-comp-palette-purple-icon",
+    labelClass: "text-comp-palette-purple-label",
+    labelKey: "new-expense-review-button-category",
+    onClick: () => {
+      showCategorySheet.value = true;
+    },
+  },
+  {
+    buttonClass:
+      "bg-comp-palette-leaf-fill hover:bg-comp-palette-leaf-fill-hover active:bg-comp-palette-leaf-fill-pressed",
+    icon: PhMapPin,
+    iconClass: "text-comp-palette-leaf-icon",
+    labelClass: "text-comp-palette-leaf-label",
+    labelKey: "new-expense-review-button-location",
+    onClick: () => {
+      showDetailsSheet.value = true;
+    },
+  },
+  {
+    buttonClass:
+      "bg-comp-palette-rosered-fill hover:bg-comp-palette-rosered-fill-hover active:bg-comp-palette-rosered-fill-pressed",
+    icon: PhImageSquare,
+    iconClass: "text-comp-palette-rosered-icon",
+    labelClass: "text-comp-palette-rosered-label",
+    labelKey: "new-expense-review-button-receipt",
+    onClick: () => {
+      showDetailsSheet.value = true;
+    },
+  },
+];
+
 async function handleComplete() {
   if (isSubmitting.value) return;
 
@@ -44,9 +100,9 @@ async function handleComplete() {
     isSubmitting.value = true;
     saveFailed.value = false;
     await transactionStore.saveTransaction();
-    // clean up transaction store after saving
+    // Clean up transaction store after saving.
     transactionStore.resetTransactionStore();
-    // Navigate to home page after successful submission
+    // Navigate back to the pre-flow route after successful submission.
     routerHistoryStore.restoreSnapshot();
   } catch (error) {
     console.error("Error saving transaction:", error);
@@ -65,11 +121,9 @@ async function handleComplete() {
       </HeaderMobileSecondary>
     </template>
     <template #default="layoutAttrs">
-      <div v-bind="layoutAttrs" class="flex flex-col">
-        <div
-          class="flex aspect-square w-full max-w-lg -translate-y-10 flex-col items-center justify-end gap-3 self-center bg-cover bg-center bg-no-repeat"
-          :style="{ backgroundImage: bgUrl }"
-        >
+      <div v-bind="layoutAttrs" class="flex flex-col gap-10">
+        <div class="flex flex-col items-center gap-3">
+          <StatusBadge tone="success"><PhCheck /></StatusBadge>
           <div class="text-base font-medium text-base-text-brand">{{ $t("new-expense-review-expense-added-to") }}</div>
           <GroupCard v-if="transaction.groupId" />
         </div>
@@ -94,47 +148,16 @@ async function handleComplete() {
             </div>
             <div class="grid grid-cols-2 gap-2">
               <ColoredButton
-                class="bg-util-color-clearblue-50 hover:bg-util-color-clearblue-100 active:bg-util-color-clearblue-200"
-                @click="showDetailsSheet = true"
+                v-for="action in quickDetailActions"
+                :key="action.labelKey"
+                :class="action.buttonClass"
+                @click="action.onClick"
               >
                 <template #icon>
-                  <PhPencil class="text-util-color-clearblue-600" />
+                  <component :is="action.icon" :class="action.iconClass" />
                 </template>
                 <template #label>
-                  <span class="text-util-color-clearblue-700">{{ $t("new-expense-review-button-name") }}</span>
-                </template>
-              </ColoredButton>
-              <ColoredButton
-                class="bg-util-color-purple-50 hover:bg-util-color-purple-100 active:bg-util-color-purple-200"
-                @click="showCategorySheet = true"
-              >
-                <template #icon>
-                  <PhForkKnife class="text-util-color-purple-600" />
-                </template>
-                <template #label>
-                  <span class="text-util-color-purple-700">{{ $t("new-expense-review-button-category") }}</span>
-                </template>
-              </ColoredButton>
-              <ColoredButton
-                class="bg-util-color-leaf-50 hover:bg-util-color-leaf-100 active:bg-util-color-leaf-200"
-                @click="showDetailsSheet = true"
-              >
-                <template #icon>
-                  <PhMapPin class="text-util-color-leaf-600" />
-                </template>
-                <template #label>
-                  <span class="text-util-color-leaf-700">{{ $t("new-expense-review-button-location") }}</span>
-                </template>
-              </ColoredButton>
-              <ColoredButton
-                class="bg-util-color-rosered-50 hover:bg-util-color-rosered-100 active:bg-util-color-rosered-200"
-                @click="showDetailsSheet = true"
-              >
-                <template #icon>
-                  <PhImageSquare class="text-util-color-rosered-600" />
-                </template>
-                <template #label>
-                  <span class="text-util-color-rosered-700">{{ $t("new-expense-review-button-receipt") }}</span>
+                  <span :class="action.labelClass">{{ $t(action.labelKey) }}</span>
                 </template>
               </ColoredButton>
             </div>

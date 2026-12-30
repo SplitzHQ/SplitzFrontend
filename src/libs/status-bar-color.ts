@@ -251,7 +251,7 @@ export function holdStatusBarColor(token: string): () => void {
 /**
  * Sets the status bar color for a screen whose header area uses a different background than `--base-bg-primary`.
  * The status bar keeps this color while the screen is mounted, even as the page scrolls.
- * @param token - CSS color variable name (for example, `--base-bg-secondary_alt`).
+ * @param token - CSS color variable name (for example, `--comp-home-page-bg`).
  */
 export function useStatusBarTopColor(token: string): void {
   pageTopColorToken.value = token;

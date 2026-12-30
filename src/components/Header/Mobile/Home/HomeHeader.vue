@@ -102,23 +102,23 @@ const {
           <span
             data-morph="left"
             :style="pillEndCapSizeStyle"
-            class="absolute top-0 left-0 origin-top-left rounded-l-full border border-r-0 border-base-border-muted bg-base-bg-primary_alt"
+            class="absolute top-0 left-0 origin-top-left rounded-l-full border border-r-0 border-base-border-muted bg-base-bg-floating"
           />
           <span
             data-morph="mid"
             :style="{ height: pillEndCapSizeStyle.height }"
-            class="absolute top-0 left-0 w-px origin-top-left border-y border-base-border-muted bg-base-bg-primary_alt"
+            class="absolute top-0 left-0 w-px origin-top-left border-y border-base-border-muted bg-base-bg-floating"
           />
           <span
             data-morph="right"
             :style="pillEndCapSizeStyle"
-            class="absolute top-0 left-0 origin-top-left rounded-r-full border border-l-0 border-base-border-muted bg-base-bg-primary_alt"
+            class="absolute top-0 left-0 origin-top-left rounded-r-full border border-l-0 border-base-border-muted bg-base-bg-floating"
           />
         </div>
         <!-- Cross-fade a brand-tinted icon over the placeholder icon to avoid repainting stroke colors mid-scroll. -->
         <span data-morph="icon" class="absolute top-0 left-0 size-5">
-          <PhMagnifyingGlass class="absolute inset-0 size-5 text-base-fg-placeholder" />
-          <PhMagnifyingGlass data-morph="tint" class="absolute inset-0 size-5 text-util-color-brand-700 opacity-0" />
+          <PhMagnifyingGlass class="absolute inset-0 size-5 text-base-text-placeholder" />
+          <PhMagnifyingGlass data-morph="tint" class="absolute inset-0 size-5 text-base-text-brand opacity-0" />
         </span>
         <span
           data-morph="text"
@@ -135,7 +135,7 @@ const {
               :class="isFilterActive ? undefined : HOME_FILTER_BUTTON_IDLE_CLASS"
             >
               <template #icon-left>
-                <PhSlidersHorizontal :class="isFilterActive ? undefined : 'text-base-fg-brand'" />
+                <PhSlidersHorizontal :class="isFilterActive ? undefined : 'text-base-text-brand'" />
               </template>
             </SButtonBase>
           </button>
@@ -156,7 +156,7 @@ const {
           data-testid="home-search-icon"
           @click="expandAndFocusSearch"
         >
-          <PhMagnifyingGlass class="text-util-color-brand-700" />
+          <PhMagnifyingGlass class="text-base-text-brand" />
         </SIconButton>
         <NotificationBell />
         <!-- Match the 40px width of `NotificationBell` so the 32px avatar has even hit spacing. -->
@@ -193,7 +193,7 @@ const {
                 :class="isFilterActive ? undefined : HOME_FILTER_BUTTON_IDLE_CLASS"
               >
                 <template #icon-left>
-                  <PhSlidersHorizontal :class="isFilterActive ? undefined : 'text-base-fg-brand'" />
+                  <PhSlidersHorizontal :class="isFilterActive ? undefined : 'text-base-text-brand'" />
                 </template>
               </SButtonBase>
             </button>

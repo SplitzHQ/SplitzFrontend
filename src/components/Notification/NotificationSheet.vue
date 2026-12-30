@@ -26,7 +26,7 @@ const hasRows = computed(() => store.activity.length > 0);
 const hasUnread = computed(() => store.unreadActivityCount > 0);
 /** The classes of a row in the second sheet. */
 const MENU_ROW =
-  "flex min-h-12 items-center gap-3 rounded-lg text-left transition-opacity duration-feedback ease-standard active:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-base-border-brand-solid";
+  "flex min-h-12 items-center gap-3 rounded-lg text-left transition-opacity duration-feedback ease-standard active:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-base-focus-ring";
 /** True when the second sheet with all the actions is open. */
 const menuOpen = ref(false);
 
@@ -93,7 +93,7 @@ function clearAllFromMenu() {
           <PhCheck :size="20" />
           {{ $t("notification-mark-all-read") }}
         </button>
-        <button v-if="hasRows" type="button" :class="[MENU_ROW, 'text-base-text-error']" @click="clearAllFromMenu">
+        <button v-if="hasRows" type="button" :class="[MENU_ROW, 'text-base-text-danger']" @click="clearAllFromMenu">
           <PhTrash :size="20" />
           {{ $t("notification-clear-all") }}
         </button>

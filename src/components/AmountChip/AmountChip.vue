@@ -25,7 +25,7 @@ defineSlots<{
 // Keep full Tailwind class strings static so the scanner extracts them.
 const TONE_CLASS: Record<AmountChipProps["tone"], string> = {
   owed: "bg-base-bg-success-subtle text-base-text-success",
-  owes: "bg-base-bg-error text-base-text-error",
+  owes: "bg-base-bg-danger-subtle text-base-text-owe",
 };
 </script>
 

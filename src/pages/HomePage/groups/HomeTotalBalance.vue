@@ -40,7 +40,7 @@ const balanceSections = computed(() =>
       totals: nonZeroTotals.value.filter(({ amount }) => amount > 0),
     },
     {
-      amountClass: "text-base-text-error",
+      amountClass: "text-base-text-owe",
       key: "owe",
       labelId: "home-you-owe",
       totals: nonZeroTotals.value.filter(({ amount }) => amount < 0),
@@ -56,31 +56,31 @@ const balanceSections = computed(() =>
     class="flex min-h-12 w-full items-center justify-between gap-3 rounded-2xl bg-base-bg-secondary px-4 text-left text-base whitespace-nowrap"
     :class="
       canOpenBreakdown &&
-      'touch-manipulation transition-colors duration-hover-in ease-standard hover:bg-base-bg-secondary_hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-base-border-brand-solid active:bg-base-bg-secondary_hover'
+      'touch-manipulation transition-colors duration-hover-in ease-standard hover:bg-comp-card-bg-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-base-focus-ring active:bg-comp-card-bg-hover'
     "
     data-testid="home-total-balance"
     @click="openBreakdown"
   >
-    <span class="text-sm font-medium text-base-text-quaternary">{{ $t("home-total-balance") }}</span>
+    <span class="text-sm font-medium text-base-text-muted">{{ $t("home-total-balance") }}</span>
     <span class="flex items-center gap-1.5">
       <!-- Keep a single mounted `HomeAmount` across sign changes so digits roll instead of remounting. -->
       <span
         v-if="primaryTotal"
         class="font-semibold tabular-nums"
-        :class="primaryTotal.amount < 0 ? 'text-base-text-error' : 'text-base-text-success'"
+        :class="primaryTotal.amount < 0 ? 'text-base-text-owe' : 'text-base-text-success'"
       >
         {{ primaryTotal.amount < 0 ? "−" : "+" }}
         <HomeAmount :amount="primaryTotal.amount" :currency="primaryTotal.currency" />
       </span>
-      <span v-else class="text-sm font-medium text-base-text-quaternary">{{ $t("home-you-are-settled-up") }}</span>
-      <PhCaretRight v-if="canOpenBreakdown" class="icon-4 text-base-text-quinary" aria-hidden="true" />
+      <span v-else class="text-sm font-medium text-base-text-muted">{{ $t("home-you-are-settled-up") }}</span>
+      <PhCaretRight v-if="canOpenBreakdown" class="icon-4 text-base-text-muted" aria-hidden="true" />
     </span>
   </component>
 
   <Sheet v-model="isBreakdownOpen" :title="$t('home-total-balance')" detent="medium" show-close-button>
     <div class="flex flex-col gap-5 text-base">
       <section v-for="section in balanceSections" :key="section.key" class="flex flex-col gap-1">
-        <h3 class="text-sm font-semibold text-base-text-quaternary">
+        <h3 class="text-sm font-semibold text-base-text-muted">
           {{ $t(section.labelId) }}
         </h3>
         <p

@@ -43,7 +43,7 @@ async function open(notification: TypedNotification) {
 
 <template>
   <div v-if="store.error && items.length === 0" class="flex flex-col items-center gap-2 py-8 text-center">
-    <p role="alert" class="text-sm text-base-text-error">{{ $t("notification-error") }}</p>
+    <p role="alert" class="text-sm text-base-text-danger">{{ $t("notification-error") }}</p>
     <SButton variant="secondary" size="md" :loading="store.loading" @click="store.fetch">
       {{ $t("notification-retry") }}
     </SButton>
@@ -60,11 +60,11 @@ async function open(notification: TypedNotification) {
   </div>
 
   <div v-else-if="items.length === 0" class="flex flex-col items-center gap-2 px-4 py-10 text-center">
-    <span class="flex size-12 items-center justify-center rounded-2xl bg-core-alpha-brand-10">
-      <PhBellSlash weight="duotone" class="size-6 text-util-color-brand-700" />
+    <span class="flex size-12 items-center justify-center rounded-2xl bg-comp-empty-state-icon-bg">
+      <PhBellSlash weight="duotone" class="size-6 text-base-text-brand" />
     </span>
     <p class="text-sm font-medium text-base-text-secondary">{{ $t("notification-empty-title") }}</p>
-    <p class="text-xs text-base-text-quaternary">{{ $t("notification-empty-hint") }}</p>
+    <p class="text-xs text-base-text-muted">{{ $t("notification-empty-hint") }}</p>
   </div>
 
   <TransitionGroup v-else tag="ul" name="list" class="relative flex flex-col gap-1">

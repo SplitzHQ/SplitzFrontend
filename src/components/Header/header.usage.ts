@@ -55,7 +55,7 @@ export const BUTTON_RULES: UsageRule[] = [
     title: "Header icons",
   },
   {
-    rule: 'The filter icon button inside `HomeSearchBar` wraps `SButtonBase` (`size="sm"`, `icon-only`) in a `<button>` with `BUTTON_ROOT_CLASS`. While idle, it uses `variant="ghost"` with `HOME_FILTER_BUTTON_IDLE_CLASS` and `text-base-fg-brand` on the icon. While a filter is active, it switches to `variant="secondary"` (matching a selected `FilterPill` fill and primary icon color) with a `brand` `NotificationBadge` for the count. Keep the adjacent clear button as a plain `ghost` `SIconButton`, and do not apply this style elsewhere without user approval.',
+    rule: 'The filter icon button inside `HomeSearchBar` wraps `SButtonBase` (`size="sm"`, `icon-only`) in a `<button>` with `BUTTON_ROOT_CLASS`. While idle, it uses `variant="ghost"` with `HOME_FILTER_BUTTON_IDLE_CLASS` and `text-base-text-brand` on the icon. While a filter is active, it switches to `variant="secondary"` (matching a selected `FilterPill` fill and primary icon color) with a `brand` `NotificationBadge` for the count. Keep the adjacent clear button as a plain `ghost` `SIconButton`, and do not apply this style elsewhere without user approval.',
     title: "Search filter",
   },
 ];

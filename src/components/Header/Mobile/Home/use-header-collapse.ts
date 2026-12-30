@@ -18,7 +18,7 @@ import {
 /** 95% spring response time (in seconds) smoothing discrete wheel ticks and flicks. */
 const SPRING_SETTLE_SECONDS = 0.28;
 /** Page surface token behind `HomeHeader`. */
-const HOME_HEADER_SURFACE = "var(--base-bg-secondary_alt)";
+const HOME_HEADER_SURFACE = "var(--comp-home-page-bg)";
 
 /** Shared frosted glass surface tint used by the sticky top bar and resting search row. */
 export const FROSTED_HEADER_BG = frostedColor(HOME_HEADER_SURFACE);

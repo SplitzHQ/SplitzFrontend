@@ -131,7 +131,7 @@ export const PICTURE_RULES: UsageRule[] = [
     title: "No picture",
   },
   {
-    rule: "A photo has a thin line inside its edge, so a photo with a pale or dark edge stays separate from the background. The line is a dark alpha color in the light theme and a light alpha color in the dark theme. A tile with an initial has no line, because its fill is already different from the background. In a grid, each photo has its own line and the frame has none.",
+    rule: "A photo has a thin line inside its edge, so a photo with a pale or dark edge stays separate from the background. The line uses `comp-avatar-picture-line`: a dark alpha color in the light theme and a light alpha color in the dark theme. A tile with an initial has no line, because its fill is already different from the background. In a grid, each photo has its own line and the frame has none.",
     title: "Line on a photo",
   },
   {
@@ -139,7 +139,7 @@ export const PICTURE_RULES: UsageRule[] = [
     title: "Color and size of the initial",
   },
   {
-    rule: "The fill is step 100. The text is step 500, but leaf, waterblue and yellow use step 600 because step 500 of these families is too pale in the light theme. The contrast is 2.66 to 2.94 in the light theme and 2.78 to 5.58 in the dark theme. All families stay below 3:1 in the light theme, so the initial does not replace the name next to the avatar.",
+    rule: "Initial tiles use the `comp-palette-avatar-<family>-fill` and `-text` tokens, whose steps come from `scripts/color-scales/`. The fill is step 100. The text is step 500, except leaf, waterblue, and yellow use step 600 because step 500 is too pale in light mode. Contrast is 2.66 to 2.94 in light mode and 2.78 to 5.58 in dark mode, staying below 3:1 in light mode so the initial does not compete with the name beside it.",
     title: "Steps of the initial",
   },
   {

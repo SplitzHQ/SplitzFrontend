@@ -123,12 +123,12 @@ async function handleDelete() {
     <template #default="layoutAttrs">
       <div v-bind="layoutAttrs" class="flex flex-1 flex-col gap-5 pb-8">
         <!-- Loading -->
-        <div v-if="transactionQuery.status === 'pending'" class="pt-6 text-base text-base-text-tertiary">
+        <div v-if="transactionQuery.status === 'pending'" class="pt-6 text-base text-base-text-secondary">
           {{ $t("transaction-detail-loading") }}
         </div>
 
         <!-- Error -->
-        <div v-else-if="transactionQuery.status === 'error'" class="pt-6 text-base text-base-text-error">
+        <div v-else-if="transactionQuery.status === 'error'" class="pt-6 text-base text-base-text-danger">
           {{ $t("transaction-detail-error") }}
         </div>
 
@@ -141,8 +141,8 @@ async function handleDelete() {
             </div>
             <p class="text-center text-display-sm font-semibold text-base-text-primary">{{ displayName }}</p>
             <p class="text-display-md font-bold text-base-text-primary">{{ formattedAmount }}</p>
-            <p class="text-sm text-base-text-quaternary">{{ payerDescription }}</p>
-            <p class="text-sm text-base-text-quaternary">{{ formattedDate }}</p>
+            <p class="text-sm text-base-text-muted">{{ payerDescription }}</p>
+            <p class="text-sm text-base-text-muted">{{ formattedDate }}</p>
           </div>
 
           <!-- Tags -->
@@ -181,7 +181,7 @@ async function handleDelete() {
                   </p>
                 </div>
                 <div class="flex shrink-0 flex-col items-end gap-0.5">
-                  <p class="text-sm font-medium text-base-text-quaternary">
+                  <p class="text-sm font-medium text-base-text-muted">
                     {{ Number(entry.balance) > 0 ? $t("transaction-detail-lent") : $t("transaction-detail-borrowed") }}
                   </p>
                   <p class="flex">
@@ -210,7 +210,7 @@ async function handleDelete() {
           <div v-if="transaction.geoCoordinate" class="flex flex-col gap-2">
             <p class="text-sm font-semibold text-base-text-primary">{{ $t("transaction-detail-location") }}</p>
             <div class="flex items-center gap-2 rounded-2xl bg-base-bg-secondary p-3">
-              <PhMapPin class="shrink-0 text-lg text-base-text-quaternary" />
+              <PhMapPin class="shrink-0 text-lg text-base-text-muted" />
               <p class="text-sm text-base-text-secondary">{{ transaction.geoCoordinate }}</p>
             </div>
           </div>

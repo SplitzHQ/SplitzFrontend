@@ -24,7 +24,7 @@ describe("status bar color", () => {
     });
     document.head.innerHTML = "";
     document.documentElement.style.setProperty("--base-bg-primary", "#f9fbfa");
-    document.documentElement.style.setProperty("--base-bg-secondary_alt", "#f2f5f4");
+    document.documentElement.style.setProperty("--comp-home-page-bg", "#f2f5f4");
     document.documentElement.style.setProperty("--base-bg-scrim", "#00000066");
     scope = effectScope();
   });
@@ -115,7 +115,7 @@ describe("status bar color", () => {
   it("uses the top color of a page only while the page exists", async () => {
     scope.run(() => useStatusBarColor());
     const pageScope = effectScope();
-    pageScope.run(() => useStatusBarTopColor("--base-bg-secondary_alt"));
+    pageScope.run(() => useStatusBarTopColor("--comp-home-page-bg"));
     await nextTick();
     await nextTick();
     expect(themeColor()).toBe(TOP);

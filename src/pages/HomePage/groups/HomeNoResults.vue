@@ -28,11 +28,11 @@ const emit = defineEmits<{
 <template>
   <div class="flex flex-col items-center gap-4 py-8 text-center">
     <div class="flex w-full flex-col items-center gap-1">
-      <span class="mb-2 flex size-12 items-center justify-center rounded-2xl bg-core-alpha-brand-10">
+      <span class="mb-2 flex size-12 items-center justify-center rounded-2xl bg-comp-empty-state-icon-bg">
         <component
           :is="kind === 'search' ? PhMagnifyingGlass : PhSlidersHorizontal"
           weight="duotone"
-          class="size-6 text-util-color-brand-700"
+          class="size-6 text-base-text-brand"
           aria-hidden="true"
         />
       </span>
@@ -40,7 +40,7 @@ const emit = defineEmits<{
       <h2 class="w-full text-base font-semibold wrap-anywhere text-base-text-primary">
         {{ title }}
       </h2>
-      <p v-if="description" class="text-sm text-base-text-tertiary">{{ description }}</p>
+      <p v-if="description" class="text-sm text-base-text-secondary">{{ description }}</p>
     </div>
 
     <SButton variant="secondary" size="md" data-testid="home-no-results-clear" @click="emit('clear')">

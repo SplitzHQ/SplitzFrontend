@@ -22,8 +22,8 @@ const MAX_COUNT = 99;
 const { count, tone = "neutral" } = defineProps<NotificationBadgeProps>();
 
 const BADGE_TONE_CLASS: Record<NonNullable<NotificationBadgeProps["tone"]>, string> = {
-  brand: "bg-base-bg-brand-solid text-base-text-primary-reverse",
-  neutral: "bg-base-bg-primary-reverse text-base-text-primary-reverse",
+  brand: "bg-base-bg-brand-solid text-base-text-inverse",
+  neutral: "bg-base-bg-solid text-base-text-inverse",
 };
 
 const text = computed(() => (count > MAX_COUNT ? `${MAX_COUNT}+` : String(count)));
@@ -35,7 +35,7 @@ const text = computed(() => (count > MAX_COUNT ? `${MAX_COUNT}+` : String(count)
       v-if="count > 0"
       aria-hidden="true"
       :class="[
-        'pointer-events-none absolute flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-[10px] leading-none font-semibold ring-2 ring-base-bg-secondary_alt',
+        'pointer-events-none absolute flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-[10px] leading-none font-semibold ring-2 ring-comp-home-page-bg',
         BADGE_TONE_CLASS[tone],
       ]"
     >

@@ -88,12 +88,10 @@ const SIZE_CLASSES: Record<AvatarProps["size"], SizeClasses> = {
 };
 
 /*
- * The edge of a photo can have the same color as the background, so a photo has a faint line inside its edge. An outline
- * follows the corners and does not change the size. A tile with an initial has no line, because its fill is already
- * different from the background. See `avatar.usage.ts`.
+ * Photo edges can blend into the page background, so photos carry a faint inner outline that follows their corner
+ * radius without altering layout size. Initial tiles already contrast with the background and omit it. See `avatar.usage.ts`.
  */
-const PICTURE_LINE_CLASS =
-  "outline -outline-offset-1 outline-core-alpha-black-5 in-[.dark]:outline-core-alpha-white-10";
+const PICTURE_LINE_CLASS = "outline -outline-offset-1 outline-comp-avatar-picture-line";
 
 const { images, size } = defineProps<AvatarProps>();
 
@@ -142,7 +140,7 @@ function onImageError(src: string) {
   <div
     :class="[
       isGroup ? sizeClasses.groupFrame : sizeClasses.frame,
-      'flex shrink-0 items-center justify-center bg-core-alpha-brand-10',
+      'flex shrink-0 items-center justify-center bg-base-bg-brand-subtle',
     ]"
     :role="gridLabel ? 'img' : undefined"
     :aria-label="gridLabel"

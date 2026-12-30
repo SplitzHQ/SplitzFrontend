@@ -23,7 +23,7 @@ import { useRouterHistoryStore } from "@/stores/routing-history";
 
 import { useHomeGroups } from "./use-home-groups";
 
-useStatusBarTopColor("--base-bg-secondary_alt");
+useStatusBarTopColor("--comp-home-page-bg");
 
 const { $t } = useFluent();
 const router = useRouter();
