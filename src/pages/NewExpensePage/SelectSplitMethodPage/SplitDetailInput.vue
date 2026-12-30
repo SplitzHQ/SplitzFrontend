@@ -20,6 +20,14 @@ const transactionStore = useTransactionStore();
 
 const { focusedInputUserId, setFocusedInputUserId } = useKeyboardControl();
 const isFocused = computed(() => focusedInputUserId.value === userId);
+
+/** Pill classes shared by numeric split inputs (percentage, adjustment, and custom). */
+const editablePillClass = computed(() => [
+  "flex items-center justify-end rounded-full px-2 py-1.5",
+  isFocused.value
+    ? "bg-base-bg-brand-subtle outline-1 -outline-offset-1 outline-base-border-brand outline-solid"
+    : "bg-base-bg-subtle",
+]);
 </script>
 
 <template>
@@ -41,13 +49,7 @@ const isFocused = computed(() => focusedInputUserId.value === userId);
     type="button"
     @click.stop="setFocusedInputUserId(userId)"
   >
-    <div
-      :class="[
-        'flex items-center justify-end rounded-full px-2 py-1.5',
-        isFocused ? 'bg-base-bg-brand-subtle' : 'bg-base-bg-subtle',
-        isFocused ? 'outline-1 -outline-offset-1 outline-base-border-brand outline-solid' : '',
-      ]"
-    >
+    <div :class="editablePillClass">
       <span
         v-if="transactionStore.splitByPercentageDetails[userId] === undefined"
         class="text-center text-sm font-normal text-base-text-placeholder"
@@ -104,13 +106,7 @@ const isFocused = computed(() => focusedInputUserId.value === userId);
     type="button"
     @click.stop="setFocusedInputUserId(userId)"
   >
-    <div
-      :class="[
-        'flex items-center justify-end rounded-full px-2 py-1.5',
-        isFocused ? 'bg-base-bg-brand-subtle' : 'bg-base-bg-subtle',
-        isFocused ? 'outline-1 -outline-offset-1 outline-base-border-brand outline-solid' : '',
-      ]"
-    >
+    <div :class="editablePillClass">
       <span
         v-if="transactionStore.splitByAdjustmentDetails[userId] === undefined"
         class="text-center text-sm font-normal text-base-text-placeholder"
@@ -140,13 +136,7 @@ const isFocused = computed(() => focusedInputUserId.value === userId);
     type="button"
     @click.stop="setFocusedInputUserId(userId)"
   >
-    <div
-      :class="[
-        'flex items-center justify-end rounded-full px-2 py-1.5',
-        isFocused ? 'bg-base-bg-brand-subtle' : 'bg-base-bg-subtle',
-        isFocused ? 'outline-1 -outline-offset-1 outline-base-border-brand outline-solid' : '',
-      ]"
-    >
+    <div :class="editablePillClass">
       <span
         v-if="transactionStore.splitByCustomDetails[userId] === undefined"
         class="text-center text-sm font-normal text-base-text-placeholder"

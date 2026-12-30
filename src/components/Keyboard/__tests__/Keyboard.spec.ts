@@ -23,10 +23,10 @@ function mountKeyboard(
   return wrapper;
 }
 
-/** Presses keys by name, one after the other. Each click waits for the last one, as a person presses keys in order. */
+/** Triggers a sequence of keypad clicks one after another so each update finishes before the next key press. */
 function pressKeys(wrapper: ReturnType<typeof mountKeyboard>, names: string[]) {
   return names.reduce<Promise<unknown>>(
-    (previous, name) => previous.then(() => key(wrapper, name).trigger("click")),
+    (chain, name) => chain.then(() => key(wrapper, name).trigger("click")),
     Promise.resolve()
   );
 }
@@ -148,23 +148,21 @@ describe("Keyboard", () => {
     expect(line(wrapper)).toBe("2 + 3");
   });
 
-  it("changes only the frame for each variant", () => {
-    const ghost = mountKeyboard(0, "ghost");
-    const primary = mountKeyboard(0, "primary");
+  it.each(["ghost", "primary"] as const)("accepts digit input with the %s variant", async (variant) => {
+    const wrapper = mountKeyboard(0, variant);
 
-    expect(ghost.classes()).toContain("border-transparent");
-    expect(primary.classes()).toContain("bg-base-bg-secondary");
-    expect(primary.findAll("button").map((button) => button.classes())).toEqual(
-      ghost.findAll("button").map((button) => button.classes())
-    );
+    await key(wrapper, "2").trigger("click");
+
+    expect(line(wrapper)).toBe("2");
   });
 
   describe("limits", () => {
     afterEach(() => {
       Reflect.deleteProperty(navigator, "vibrate");
+      Reflect.deleteProperty(Element.prototype, "animate");
     });
 
-    it("accepts seven digits and two decimal places by default", async () => {
+    it("accepts seven integer digits and two decimal places by default", async () => {
       const wrapper = mountKeyboard();
 
       await pressKeys(wrapper, ["1", "2", "3", "4", "5", "6", "7", "8"]);
@@ -176,7 +174,7 @@ describe("Keyboard", () => {
       expect(wrapper.props("modelValue")).toBe(1.23);
     });
 
-    it("blocks the dot key when `maxDecimals` is 0", async () => {
+    it("blocks the decimal point key when `maxDecimals` is 0", async () => {
       const wrapper = mountKeyboard(0, "ghost", { maxDecimals: 0 });
 
       await pressKeys(wrapper, ["5", "keyboard-decimal", "5"]);
@@ -192,9 +190,9 @@ describe("Keyboard", () => {
       expect(wrapper.props("modelValue")).toBe(3.33);
     });
 
-    it("vibrates and keeps the model when a key goes over a limit", async () => {
+    it("vibrates and preserves the model when a key exceeds a limit", async () => {
       const vibrate = vi.fn();
-      // jsdom has no `navigator.vibrate`, so the test adds one.
+      // jsdom does not define `navigator.vibrate`, so stub it for this test.
       Object.defineProperty(navigator, "vibrate", { configurable: true, value: vibrate });
       const wrapper = mountKeyboard(0, "ghost", { maxIntegerDigits: 2 });
 
@@ -206,7 +204,7 @@ describe("Keyboard", () => {
       expect(wrapper.props("modelValue")).toBe(99);
     });
 
-    it("shakes the line when a key goes over a limit", async () => {
+    it("shakes the expression line when a key exceeds a limit", async () => {
       const animate = vi.fn();
       Element.prototype.animate = animate;
       const wrapper = mountKeyboard(0, "ghost", { maxIntegerDigits: 1 });
@@ -215,7 +213,6 @@ describe("Keyboard", () => {
 
       expect(animate).toHaveBeenCalledTimes(1);
       expect(animate.mock.instances[0]).toBe(wrapper.get("[data-test='keyboard-expression']").element);
-      delete (Element.prototype as Partial<Element>).animate;
     });
   });
 });

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { PhLock, PhMapPin, PhPencil, PhTrash } from "@phosphor-icons/vue";
+import { PhMapPin, PhPencil, PhTrash } from "@phosphor-icons/vue";
 import { useQuery, useQueryCache } from "@pinia/colada";
 import { useFluent } from "fluent-vue";
 import { computed, ref } from "vue";
@@ -7,13 +7,12 @@ import { useRoute, useRouter } from "vue-router";
 
 import { GroupApi, TransactionApi } from "@/backend";
 import config from "@/backend/config";
+import AmountChip from "@/components/AmountChip/AmountChip.vue";
 import Avatar from "@/components/Avatar/Avatar.vue";
 import { categoryColorMap } from "@/components/Category/category-color";
 import CategoryIcon from "@/components/Category/CategoryIcon.vue";
 import HeaderMobileSecondary from "@/components/Header/Mobile/Secondary/HeaderMobileSecondary.vue";
 import Layout from "@/components/Layout/Layout.vue";
-import AmountChip from "@/components/ListRow/AmountChip.vue";
-import { LIST_ROW_TEXT } from "@/components/ListRow/list-row";
 import SButton from "@/components/SButton/SButton.vue";
 import { findTransactionPayer } from "@/components/TransactionItem/transaction-row";
 import { resolveAssetUrl } from "@/libs/asset-url";
@@ -47,8 +46,6 @@ const { state: groupQuery } = useQuery({
 });
 
 const transaction = computed(() => transactionQuery.value.data);
-/** True when a settle-up covers the expense. The backend then refuses a change or a delete (SPZ-105). */
-const locked = computed(() => !!transaction.value?.invoiceId);
 const group = computed(() => groupQuery.value.data);
 
 const showDeleteSheet = ref(false);
@@ -179,12 +176,12 @@ async function handleDelete() {
                   size="xs"
                 />
                 <div class="flex min-w-0 flex-1 flex-col">
-                  <p :class="['truncate', LIST_ROW_TEXT.title]">
+                  <p class="truncate text-base font-semibold text-base-text-primary">
                     {{ entry.user.id === userStore.user?.id ? $t("new-expense-pronoun-you") : entry.user.userName }}
                   </p>
                 </div>
                 <div class="flex shrink-0 flex-col items-end gap-0.5">
-                  <p :class="LIST_ROW_TEXT.direction">
+                  <p class="text-sm font-medium text-base-text-muted">
                     {{ Number(entry.balance) > 0 ? $t("transaction-detail-lent") : $t("transaction-detail-borrowed") }}
                   </p>
                   <p class="flex">
@@ -220,19 +217,11 @@ async function handleDelete() {
 
           <!-- Actions -->
           <div class="mt-auto flex flex-col gap-2 pt-4">
-            <p
-              v-if="locked"
-              class="flex items-center gap-2 text-sm text-base-text-muted"
-              data-test="transaction-locked"
-            >
-              <PhLock class="shrink-0 icon-4" aria-hidden="true" />
-              <span>{{ $t("settle-up-locked") }}</span>
-            </p>
-            <SButton v-else variant="secondary" size="xl" disabled>
+            <SButton variant="secondary" size="xl" disabled>
               <template #icon-left><PhPencil /></template>
               {{ $t("transaction-detail-edit") }}
             </SButton>
-            <SButton v-if="!locked" variant="destructive-soft" size="xl" @click="showDeleteSheet = true">
+            <SButton variant="destructive-soft" size="xl" @click="showDeleteSheet = true">
               <template #icon-left><PhTrash /></template>
               {{ $t("transaction-detail-delete") }}
             </SButton>

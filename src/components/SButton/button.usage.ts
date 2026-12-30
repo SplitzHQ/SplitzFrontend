@@ -36,7 +36,7 @@ export const COMPONENT_GUIDE = [
   },
   {
     component: "SButtonBase",
-    use: "The look of every button. Only SButton, SIconButton and SLinkButton use it. Do not import it in a page or in another component.",
+    use: "The look of every button. SButton, SIconButton and SLinkButton wrap it for normal buttons. Import it directly inside a `<button>` (using `BUTTON_ROOT_CLASS`) only when you must override the button surface classes directly.",
   },
 ];
 
@@ -143,7 +143,7 @@ export const SURFACE_RULE: {
     "Read the real background under the button. A surface is plain only when the token is in this list. Each row shows the contrast of the secondary fill on that token.",
   plain: [
     { dark: 1.33, light: 1.21, token: "base-bg-primary" },
-    { dark: 1.33, light: 1.2, token: "base-bg-secondary_alt" },
+    { dark: 1.33, light: 1.2, token: "comp-home-page-bg" },
     { dark: 1.34, light: 1.2, token: "comp-notification-tint" },
   ],
   tinted:
@@ -214,10 +214,6 @@ export const GROUP_RULES: UsageRule[] = [
   { rule: "In a row, put the main action on the right.", title: "Row" },
   { rule: "All buttons in a group use the same size.", title: "One size" },
   {
-    rule: "HomePage hides its floating button while the person has no groups. The empty state then has the only primary of the screen. The user picked this in the prototype `2026-11-05-home-empty-state`.",
-    title: "Home floating button",
-  },
-  {
     rule: "A group uses secondary or outline, not both.",
     title: "One language",
   },
@@ -268,19 +264,11 @@ export const ICON_RULES: UsageRule[] = [
     title: "No extra classes",
   },
   {
-    rule: "HeaderMobileSecondary sets `--s-button-ghost-icon` to `--base-fg-brand`, so each ghost icon button in that header has a brand icon. Do not set this property in another component without a decision of the user.",
-    title: "Header icons",
-  },
-  {
-    rule: "The filter button in the home search field is a ghost sm button with a brand icon and a translucent brand fill. The fill uses the `comp-search-filter-*` tokens through `--s-button-ghost-bg` and its `-hover` and `-pressed` forms. Do not put a `bg-*` class on the button: it paints the square root box, not the round button. Use `HOME_FILTER_BUTTON_CLASS` from `src/pages/HomePage/home-filter-button.ts`, and do not copy the classes. While a filter is on, the button is a `secondary` sm button without these classes. The secondary fill and text color are the same as a selected FilterPill. A `brand` NotificationBadge shows the count. The clear button in the same field stays a plain ghost button. Do not copy this look to another button without a decision of the user.",
-    title: "Search filter",
-  },
-  {
     rule: "Put a forward arrow and an expand arrow on the right. Put all other icons on the left.",
     title: "Side",
   },
   {
-    rule: "The bell in the home header uses `comp-notification-bell-icon`, to match the Splitz wordmark in the same row.",
+    rule: "The bell in the home header uses `comp-notification-bell-icon` so it matches the Splitz wordmark in the same row.",
     title: "Exception",
   },
 ];
@@ -379,5 +367,4 @@ export const ACCESSIBILITY_NOTES = [
  */
 export const OPEN_QUESTIONS = [
   "Can secondary replace outline on some tinted surfaces? The translucent fill of secondary has a contrast of 1.19 or more on base-bg-brand-subtle and base-bg-secondary in both themes. The user will decide later. Keep the surface rule and the current buttons until then.",
-  "Does a floating button count as the one primary of a screen? GroupDetailPage shows a floating button and a primary Settle up. The user will decide later. Do not change these buttons until then. HomePage has its answer: see the rule Home floating button.",
 ];

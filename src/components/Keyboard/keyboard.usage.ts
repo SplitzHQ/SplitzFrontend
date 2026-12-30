@@ -61,7 +61,7 @@ export const LAYOUT_RULES: UsageRule[] = [
     title: "One keyboard, several values",
   },
   {
-    rule: "Set `max-decimals` from the value that the keyboard edits. An amount uses `amountDecimals` of the transaction store, which comes from `currencyFractionDigits`: JPY has 0 places, USD has 2. A percentage has 2 places. A share count has 0 places. Do not change `max-integer-digits` from its default of 7.",
+    rule: "Set `max-decimals` from the value being edited. Amounts use `amountDecimals` from the transaction store (via `currencyFractionDigits`: 0 for JPY, 2 for USD). Percentages use 2 decimal places, and share counts use 0. Keep `max-integer-digits` at its default of 7.",
     title: "Limits",
   },
   {
@@ -77,7 +77,7 @@ export const BEHAVIOR_RULES: UsageRule[] = [
     title: "Order",
   },
   {
-    rule: "The math uses big.js, so `0.1 + 0.2` is `0.3`. The value in `v-model` is a JavaScript number, rounded half up to `max-decimals`. With two places, `10 ÷ 3` gives 3.33.",
+    rule: "The math uses big.js, so `0.1 + 0.2` is `0.3`. The value in `v-model` is a JavaScript number rounded half up to `max-decimals`. With two places, `10 ÷ 3` gives 3.33.",
     title: "Exact math",
   },
   {
@@ -89,11 +89,11 @@ export const BEHAVIOR_RULES: UsageRule[] = [
     title: "Operators",
   },
   {
-    rule: "Each number has at most `max-integer-digits` digits before the dot and `max-decimals` digits after it. The value also stays below the digit limit, so `5000 × 5000` stops at `5000 × 500`. With 0 decimal places, the dot key does nothing. Seven digits keep the amount far below the size where `toFixed` writes `1e+21`.",
+    rule: "Each number accepts at most `max-integer-digits` digits before the dot and `max-decimals` digits after it. The evaluated total must also fit within `max-integer-digits`, so `5000 × 5000` stops at `5000 × 500`. When `max-decimals` is 0, the dot key does nothing. Keeping the default at 7 digits avoids scientific notation from `toFixed`.",
     title: "Length and decimal places",
   },
   {
-    rule: "A key that goes over a limit changes nothing. The line shakes one time and the phone vibrates for a short time, so the user knows that the keyboard got the press. No message shows. Reduced motion stops the shake, but the vibration stays. iOS Safari cannot vibrate, so an iPhone only shakes. Backspace always works, also when a value from outside is over a limit.",
+    rule: "A key that exceeds a limit leaves the line unchanged, shakes the expression line once, and triggers a short vibration with no error message. Reduced motion disables the shake while keeping vibration. iOS Safari does not support vibration, so iPhones show only the shake. Backspace always works even if an external value starts over the limit.",
     title: "Over a limit",
   },
   {

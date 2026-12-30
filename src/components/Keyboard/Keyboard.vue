@@ -9,25 +9,27 @@ import { shakeElement } from "@/libs/motion";
 import useCalculator, { type CalculatorInput, type Operator } from "./UseCalculator";
 
 /**
- * The on-screen number keyboard, with a calculator line above the keys. See `keyboard.usage.ts` for when to use it.
- * The value is in `v-model`. The caller shows the value, because the keyboard shows only the line that the user types.
+ * On-screen number keyboard with a calculator expression line above the keys. See `keyboard.usage.ts` for usage rules.
+ * The evaluated value is exposed via `v-model`; the caller renders the formatted amount.
  */
 export interface KeyboardProps {
   /**
-   * The frame around the keys. `primary` has a top line and a fill, for a keyboard that sits above other content.
-   * `ghost` has no fill, for a keyboard that is part of the page. The keys are the same in both.
+   * Frame style around the keypad. `primary` adds a top border and fill for a docked sheet keyboard.
+   * `ghost` leaves the background transparent for an inline page keyboard.
    */
   variant: "ghost" | "primary";
-  /** The most digits before the dot, in each number and in the value. The default is 7. */
+  /** Maximum digits allowed before the decimal point in each operand and in the result. Defaults to 7. */
   maxIntegerDigits?: number;
   /**
-   * The most digits after the dot. The value is rounded to this count, and 0 blocks the dot key. The default is 2.
-   * For an amount, pass `currencyFractionDigits` of the currency.
+   * Maximum digits allowed after the decimal point. The result rounds to this count, and 0 blocks the decimal key.
+   * Defaults to 2. For monetary amounts, pass `currencyFractionDigits` for the currency.
    */
   maxDecimals?: number;
 }
 
-/** The vibration length of a key that goes over a limit. It is short, so it feels like a tap and not like an alert. */
+type KeyboardKey = CalculatorInput | Operator | "." | "backspace";
+
+/** Short haptic pulse in milliseconds when a key press exceeds a limit. */
 const REJECT_VIBRATION_MS = 20;
 
 const model = defineModel<number | null>();
@@ -39,7 +41,7 @@ const lineEl = useTemplateRef("line");
 
 calculator.initialize(model.value ?? null);
 
-// Load a value that comes from outside. The check skips the value that the keyboard itself just wrote.
+// Sync external model updates into the calculator while ignoring values written by the keyboard itself.
 watch(
   () => model.value,
   (newValue) => {
@@ -51,9 +53,9 @@ watch(
 
 const expression = computed(() => calculator.expression.value.join(" "));
 
-/** Runs one key press and returns false when the key goes over a limit. Backspace is always accepted. */
-const press = (value: CalculatorInput | Operator | "." | "backspace"): boolean => {
-  switch (value) {
+/** Dispatches one key press to the calculator and returns `false` when it exceeds a limit. Backspace always succeeds. */
+function applyKeyPress(key: KeyboardKey): boolean {
+  switch (key) {
     case "backspace":
       calculator.backspace();
       return true;
@@ -68,25 +70,24 @@ const press = (value: CalculatorInput | Operator | "." | "backspace"): boolean =
     case "÷":
       return calculator.div();
     default:
-      return calculator.input(value);
+      return calculator.input(key);
   }
-};
+}
 
 /**
- * Runs one key press and writes the new value to the model.
- * A key over a limit changes nothing. The line shakes and the phone vibrates, so the user does not think that the key
- * is broken. Reduced motion stops the shake but not the vibration, because a vibration does not move the screen.
- * iOS Safari has no `navigator.vibrate`, so an iPhone shows only the shake.
+ * Handles a keypad tap and updates `v-model`.
+ * When a key exceeds a limit, the value stays unchanged and the expression line shakes with a short vibration.
+ * Reduced motion disables the shake while keeping haptic vibration on supported devices (iOS Safari omits `vibrate`).
  */
-const input = (value: CalculatorInput | Operator | "." | "backspace") => {
-  if (!press(value)) {
+function input(key: KeyboardKey) {
+  if (!applyKeyPress(key)) {
     shakeElement(lineEl.value);
     navigator.vibrate?.(REJECT_VIBRATION_MS);
     return;
   }
 
   model.value = calculator.result.value;
-};
+}
 </script>
 
 <template>
@@ -96,7 +97,7 @@ const input = (value: CalculatorInput | Operator | "." | "backspace") => {
       variant === 'primary' ? 'border-base-border-tertiary bg-base-bg-secondary' : 'border-transparent',
     ]"
   >
-    <!-- A screen reader reads the line after each key press. The value itself is on the screen of the caller. -->
+    <!-- Screen readers announce the expression line after each key press; the caller displays the formatted total. -->
     <div
       ref="line"
       class="flex h-7 items-center justify-center text-lg font-normal text-base-text-brand"

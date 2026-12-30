@@ -1,175 +1,167 @@
-/* eslint-disable no-lonely-if */
 import { Big } from "big.js";
 import { computed, ref } from "vue";
 
-/** A digit key. */
+/** A single digit key on the calculator keypad. */
 export type CalculatorInput = 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9;
 
 /**
- * A number on the line: the digits as a whole number, true when the number has a dot, and the count of decimal places.
- * For example, "1.50" is `[150, true, 2]`. This form keeps the zeros and the dot that the user typed.
+ * A number currently on the expression line: its unscaled digits, whether a decimal point was typed, and the count
+ * of decimal digits. For example, "1.50" is `[Big(150), true, 2]`. Storing the raw entry preserves trailing zeros
+ * and a dangling decimal point while the user types.
  */
 export type PartialNumber = [Big, boolean, number];
 
-/** An operator key. */
+/** An arithmetic operator key. */
 export type Operator = "+" | "-" | "×" | "÷";
 
 type CalculatorStack = PartialNumber | Operator;
 
-/** The limits of the line. See `keyboard.usage.ts` for the values that the app uses. */
+/** Digit limits enforced on the calculator line. See `keyboard.usage.ts` for app defaults. */
 export interface CalculatorLimits {
-  /** The most digits before the dot, in each number and in the value. For 7, the largest value is 9,999,999. */
-  maxIntegerDigits: number;
-  /** The most digits after the dot in each number. The value is rounded to this count. 0 also blocks the dot. */
+  /** Maximum digits allowed after the decimal point. The evaluated result rounds to this count, and 0 blocks the dot key. */
   maxDecimals: number;
+  /** Maximum digits allowed before the decimal point in each operand and in the rounded result. */
+  maxIntegerDigits: number;
 }
 
-/** The options of `useCalculator`. */
+/** Options passed to `useCalculator`. */
 export interface CalculatorOptions {
-  /** Returns the current limits. It is a function, so a limit can change while the keyboard is open. No limits when it is missing. */
+  /** Getter returning the active limits so changes to currency or split method take effect while the keyboard is open. */
   limits?: () => CalculatorLimits;
 }
 
 /**
- * The state of the number keyboard: the line that the user types, and its value.
- * The value uses big.js, so 0.1 + 0.2 is 0.3. The value is calculated from left to right, and `expression` adds
- * parentheses to show this order. Only the first number can be negative, because only `initialize` can load one.
+ * Manages the expression line and evaluated total for the on-screen number keyboard.
  *
- * Each key function except `backspace` returns false when the key would go over a limit. The line then stays as it was.
+ * Uses `big.js` to avoid floating-point drift (for example `0.1 + 0.2 === 0.3`). Operations evaluate left to right,
+ * and `expression` inserts parentheses when needed to show that order. Every key action except `backspace` returns
+ * `false` and leaves the line unchanged if the key would exceed the active limits.
  */
 export default function useCalculator({ limits }: CalculatorOptions = {}) {
   const stack = ref<CalculatorStack[]>([]);
 
   /**
-   * Runs one key press, and undoes it when the new line goes over a limit. Returns true when the key press stays.
-   * A check after the change is simpler than a check before it, because the operators and the dot change the value in
-   * different ways: "5 × 1" is in the limit, but the next "0" can make the value too large.
-   * The copy is shallow, because a key replaces a Big and never changes it.
+   * Applies a stack mutation and rolls it back if the resulting line exceeds the active limits.
+   * Checking after the change handles cases where an operator or digit pushes a previously valid expression over the
+   * result limit (for example `5000 × 5000`).
    */
-  function guarded(change: () => void): boolean {
-    const current = limits?.();
-    if (!current) {
-      change();
+  function runWithinLimits(mutate: () => void): boolean {
+    const activeLimits = limits?.();
+    if (!activeLimits) {
+      mutate();
       return true;
     }
-    const before = stack.value.map((item) => (isOperator(item) ? item : ([...item] as PartialNumber)));
-    change();
-    if (fitsLimits(stack.value, current)) return true;
-    stack.value = before;
+
+    const previousStack = cloneStack(stack.value);
+    mutate();
+    if (isWithinLimits(stack.value, activeLimits)) return true;
+
+    stack.value = previousStack;
     return false;
   }
 
-  function input(input: CalculatorInput): boolean {
-    return guarded(() => addDigit(input));
-  }
+  /** Appends a digit to the current number, or starts a new number if the line is empty or ends with an operator. */
+  function appendDigit(digit: CalculatorInput) {
+    const last = stack.value[stack.value.length - 1];
+    if (!last || isOperator(last)) {
+      stack.value.push([new Big(digit), false, 0]);
+      return;
+    }
 
-  function addDigit(input: CalculatorInput) {
-    if (stack.value.length === 0) {
-      stack.value.push([new Big(input), false, 0]);
-    } else {
-      const last = stack.value[stack.value.length - 1];
-      if (isOperator(last)) {
-        // if last is an operator, add a new number
-        stack.value.push([new Big(input), false, 0]);
-      } else {
-        // if last is a number, add the input to the number
-        const isNegative = last[0].lt(0);
-        last[0] = last[0].times(10);
-        if (isNegative) {
-          // if last is a negative number, subtract the input to maintain negative value
-          last[0] = last[0].minus(input);
-        } else {
-          // if last is a positive number, add the input
-          last[0] = last[0].plus(input);
-        }
-        if (last[1]) {
-          // if last is a decimal, increase the number of decimal places
-          last[2]++;
-        }
-      }
+    const shifted = last[0].times(10);
+    // Negative numbers grow away from zero by subtracting the new digit.
+    last[0] = last[0].lt(0) ? shifted.minus(digit) : shifted.plus(digit);
+    if (last[1]) {
+      last[2]++;
     }
   }
 
-  function plus(): boolean {
-    if (stack.value.length === 0) return true;
-    return guarded(() => pushOperator("+"));
-  }
-
-  function minus(): boolean {
-    if (stack.value.length === 0) {
-      // Start with negative zero to allow negative number input
-      stack.value.push([Big(0), false, 0], "-");
-      return true;
+  /** Adds a decimal point to the current number, or starts `0.` after an empty line or operator. */
+  function appendDot() {
+    const last = stack.value[stack.value.length - 1];
+    if (!last || isOperator(last)) {
+      stack.value.push([Big(0), true, 0]);
+      return;
     }
-    return guarded(() => pushOperator("-"));
+
+    if (!last[1]) {
+      last[1] = true;
+    }
   }
 
-  /** Adds an operator. A second operator replaces the first. */
+  /** Pushes an operator, replacing the previous operator if two are pressed in a row. */
   function pushOperator(operator: Operator) {
-    if (isOperator(stack.value[stack.value.length - 1])) stack.value.pop();
+    const last = stack.value[stack.value.length - 1];
+    if (last && isOperator(last)) {
+      stack.value.pop();
+    }
     stack.value.push(operator);
   }
 
+  /** Handles a digit key press and reports whether it stayed within limits. */
+  function input(digit: CalculatorInput): boolean {
+    return runWithinLimits(() => appendDigit(digit));
+  }
+
+  /** Handles the `+` key. Ignored on an empty line. */
+  function plus(): boolean {
+    if (stack.value.length === 0) return true;
+    return runWithinLimits(() => pushOperator("+"));
+  }
+
+  /** Handles the `-` key. Starts `0 -` on an empty line so the user can enter a negative adjustment. */
+  function minus(): boolean {
+    if (stack.value.length === 0) {
+      stack.value.push([Big(0), false, 0], "-");
+      return true;
+    }
+    return runWithinLimits(() => pushOperator("-"));
+  }
+
+  /** Handles the `×` key. Ignored on an empty line. */
   function times(): boolean {
     if (stack.value.length === 0) return true;
-    return guarded(() => pushOperator("×"));
+    return runWithinLimits(() => pushOperator("×"));
   }
 
+  /** Handles the `÷` key. Ignored on an empty line. */
   function div(): boolean {
     if (stack.value.length === 0) return true;
-    return guarded(() => pushOperator("÷"));
+    return runWithinLimits(() => pushOperator("÷"));
   }
 
+  /** Handles the decimal point key and reports whether it stayed within limits. */
   function dot(): boolean {
-    return guarded(addDot);
+    return runWithinLimits(appendDot);
   }
 
-  function addDot() {
-    if (stack.value.length === 0) {
-      stack.value.push([Big(0), true, 0]);
-    } else {
-      const last = stack.value[stack.value.length - 1];
-      if (typeof last === "string") {
-        // if last is an operator, add a 0 before the dot
-        stack.value.push([Big(0), true, 0]);
-      } else {
-        if (!last[1]) {
-          // if last is not a decimal, add a dot
-          last[1] = true;
-        }
-      }
-    }
-  }
-
+  /** Removes the last digit, decimal point, or operator from the line. Always allowed regardless of limits. */
   function backspace() {
-    if (stack.value.length > 0) {
-      const last = stack.value[stack.value.length - 1];
-      if (isOperator(last)) {
-        stack.value.pop();
-      } else {
-        // last is a number
-        if (last[1]) {
-          // last is a decimal
-          if (last[2] === 0) {
-            // if last is a decimal with no decimal places, remove the dot
-            last[1] = false;
-            return;
-          } else {
-            // if last is a decimal with decimal places, decrease the number of decimal places
-            last[2]--;
-          }
-        }
-        // remove the last digit
-        last[0] = last[0].div(10).round(0, 0);
-        if (last[0].eq(0) && !last[1]) {
-          // if last is 0, remove it
-          stack.value.pop();
-        }
-      }
+    const last = stack.value[stack.value.length - 1];
+    if (!last) return;
+
+    if (isOperator(last)) {
+      stack.value.pop();
+      return;
+    }
+
+    // Remove a trailing decimal point before removing integer digits.
+    if (last[1] && last[2] === 0) {
+      last[1] = false;
+      return;
+    }
+
+    if (last[1]) {
+      last[2]--;
+    }
+
+    last[0] = last[0].div(10).round(0, Big.roundDown);
+    if (last[0].eq(0) && !last[1]) {
+      stack.value.pop();
     }
   }
 
-  /** Replaces the line with one number. Zero, null and a value that is not finite give an empty line. */
+  /** Replaces the line with a single number. Zero, null, and non-finite numbers clear the line. */
   function initialize(value: number | null) {
     if (value === null || value === 0 || !Number.isFinite(value)) {
       stack.value = [];
@@ -177,48 +169,42 @@ export default function useCalculator({ limits }: CalculatorOptions = {}) {
     }
 
     const bigValue = new Big(value);
-    // toFixed always gives normal notation. toString gives "1e-7" for a very small value, and that has no dot.
-    const str = bigValue.toFixed();
-    const decimalIndex = str.indexOf(".");
+    // `toFixed()` avoids scientific notation like "1e-7", so searching for "." works for all magnitudes.
+    const formatted = bigValue.toFixed();
+    const decimalIndex = formatted.indexOf(".");
 
     if (decimalIndex === -1) {
-      // whole number
       stack.value = [[bigValue, false, 0]];
-    } else {
-      // decimal number
-      const decimalPlaces = str.length - decimalIndex - 1;
-      const multiplier = Big(10).pow(decimalPlaces);
-      // For negative decimals, we need to handle the conversion properly
-      const integerValue = bigValue.times(multiplier);
-      stack.value = [[integerValue, true, decimalPlaces]];
+      return;
     }
+
+    const decimalPlaces = formatted.length - decimalIndex - 1;
+    const scaledDigits = bigValue.times(Big(10).pow(decimalPlaces));
+    stack.value = [[scaledDigits, true, decimalPlaces]];
   }
 
-  /** The value, rounded half up to `maxDecimals`. A division such as 10 ÷ 3 then gives 3.33 and not 3.333…. */
+  /** Evaluated total, rounded half up to `maxDecimals` when limits are active. */
   const result = computed(() => roundToLimits(evaluate(stack.value), limits?.()).toNumber());
 
+  /** Formatted tokens for the expression display, with parentheses added where left-to-right order differs from precedence. */
   const expression = computed(() => {
-    const expression: string[] = [];
+    const tokens: string[] = [];
     let lastOperator: Operator | null = null;
+
     for (const item of stack.value) {
       if (isOperator(item)) {
-        if (lastOperator !== null && (lastOperator === "+" || lastOperator === "-") && (item === "×" || item === "÷")) {
-          // add parentheses if the last operator is + or - and the current operator is × or ÷
-          expression.splice(0, 0, "(");
-          expression.push(")");
+        if (needsGrouping(lastOperator, item)) {
+          tokens.unshift("(");
+          tokens.push(")");
         }
-        expression.push(item);
+        tokens.push(item);
         lastOperator = item;
       } else {
-        let num = evaluatePartialNumber(item).toFixed(item[2], 1);
-        if (item[1] && item[2] === 0) {
-          // if the number is a decimal with no decimal places, add a dot
-          num += ".";
-        }
-        expression.push(num);
+        tokens.push(formatPartialNumber(item));
       }
     }
-    return expression;
+
+    return tokens;
   });
 
   return {
@@ -235,76 +221,92 @@ export default function useCalculator({ limits }: CalculatorOptions = {}) {
   };
 }
 
-/** Calculates the value of the line from left to right. An empty line is 0. */
-function evaluate(stack: CalculatorStack[]): Big {
-  let result = Big(0);
-  let operator: Operator | null = null;
-  let partialNumber: Big | null = null;
-  for (const item of stack) {
-    if (isOperator(item)) {
-      operator = item;
-    } else {
-      if (partialNumber === null) {
-        partialNumber = evaluatePartialNumber(item);
-      } else {
-        switch (operator) {
-          case "+":
-            partialNumber = partialNumber.plus(evaluatePartialNumber(item));
-            break;
-          case "-":
-            partialNumber = partialNumber.minus(evaluatePartialNumber(item));
-            break;
-          case "×":
-            partialNumber = partialNumber.times(evaluatePartialNumber(item));
-            break;
-          case "÷": {
-            // A zero divisor is often an unfinished number, for example the start of "0.5". big.js throws on it.
-            // Keep the value until the divisor is not zero, as with an operator that has no number after it.
-            const divisor = evaluatePartialNumber(item);
-            if (!divisor.eq(0)) partialNumber = partialNumber.div(divisor);
-            break;
-          }
-          case null:
-            break;
-        }
-      }
-    }
-  }
-  if (partialNumber !== null) {
-    result = partialNumber;
-  }
-  return result;
+/** Shallowly clones the stack entries. `Big` instances are immutable, so copying tuples is enough. */
+function cloneStack(items: CalculatorStack[]): CalculatorStack[] {
+  return items.map((item) => (isOperator(item) ? item : ([...item] as PartialNumber)));
 }
 
-/** Rounds a value half up to the decimal places of the limits. Without limits, the value does not change. */
+/** Evaluates the stack strictly from left to right. Returns 0 for an empty stack. */
+function evaluate(stack: CalculatorStack[]): Big {
+  let total: Big | null = null;
+  let pendingOperator: Operator | null = null;
+
+  for (const item of stack) {
+    if (isOperator(item)) {
+      pendingOperator = item;
+      continue;
+    }
+
+    const operand = evaluatePartialNumber(item);
+    if (total === null) {
+      total = operand;
+    } else if (pendingOperator !== null) {
+      total = applyOperator(total, pendingOperator, operand);
+    }
+  }
+
+  return total ?? Big(0);
+}
+
+/** Applies one binary operator to the running total. Division by zero keeps the previous total. */
+function applyOperator(left: Big, operator: Operator, right: Big): Big {
+  switch (operator) {
+    case "+":
+      return left.plus(right);
+    case "-":
+      return left.minus(right);
+    case "×":
+      return left.times(right);
+    case "÷":
+      // A zero divisor is often an unfinished entry like the start of "0.5", and big.js throws on division by zero.
+      return right.eq(0) ? left : left.div(right);
+  }
+}
+
+/** Formats a partial number while keeping typed trailing zeros and a trailing decimal point. */
+function formatPartialNumber(entry: PartialNumber): string {
+  const [, hasDot, decimals] = entry;
+  const formatted = evaluatePartialNumber(entry).toFixed(decimals, Big.roundHalfUp);
+  return hasDot && decimals === 0 ? `${formatted}.` : formatted;
+}
+
+/** Returns true when a higher-precedence operator follows `+` or `-`, requiring parentheses for left-to-right display. */
+function needsGrouping(previous: Operator | null, current: Operator): boolean {
+  return (previous === "+" || previous === "-") && (current === "×" || current === "÷");
+}
+
+/** Rounds a value half up to the configured decimal places, or returns it unchanged when no limits are set. */
 function roundToLimits(value: Big, limits: CalculatorLimits | undefined): Big {
   return limits ? value.round(limits.maxDecimals, Big.roundHalfUp) : value;
 }
 
-/** Returns the count of digits before the dot. 0.5 has one digit, the zero. */
-function integerDigits(value: Big): number {
+/** Counts the digits before the decimal point. `0.5` has 1 integer digit. */
+function countIntegerDigits(value: Big): number {
   return value.abs().round(0, Big.roundDown).toFixed().length;
 }
 
 /**
- * Returns true when each number and the value are in the limits.
- * The value is checked after rounding, so 9,999,999.996 with two decimal places goes over seven digits.
- * The value check also catches a large result of two small numbers, such as 5,000 × 5,000.
+ * Checks that every operand and the rounded result stay within the configured digit limits.
+ * Checking the rounded total catches overflow from rounding (such as `9,999,999.996` rounding to `10,000,000`)
+ * as well as large products like `5000 × 5000`.
  */
-function fitsLimits(stack: CalculatorStack[], limits: CalculatorLimits): boolean {
-  const numbersFit = stack.every((item) => {
+function isWithinLimits(stack: CalculatorStack[], limits: CalculatorLimits): boolean {
+  const operandsFit = stack.every((item) => {
     if (isOperator(item)) return true;
     const [, hasDot, decimals] = item;
     if (hasDot && limits.maxDecimals === 0) return false;
-    return decimals <= limits.maxDecimals && integerDigits(evaluatePartialNumber(item)) <= limits.maxIntegerDigits;
+    return decimals <= limits.maxDecimals && countIntegerDigits(evaluatePartialNumber(item)) <= limits.maxIntegerDigits;
   });
-  return numbersFit && integerDigits(roundToLimits(evaluate(stack), limits)) <= limits.maxIntegerDigits;
+
+  return operandsFit && countIntegerDigits(roundToLimits(evaluate(stack), limits)) <= limits.maxIntegerDigits;
 }
 
-function isOperator(input: CalculatorStack): input is Operator {
-  return input === "+" || input === "-" || input === "×" || input === "÷";
+/** Type guard for operator tokens in the calculator stack. */
+function isOperator(item: CalculatorStack): item is Operator {
+  return item === "+" || item === "-" || item === "×" || item === "÷";
 }
 
-function evaluatePartialNumber(num: PartialNumber) {
-  return num[0].div(Big(10).pow(num[2]));
+/** Converts a partial number tuple into its exact `Big` value. */
+function evaluatePartialNumber([digits, , decimals]: PartialNumber): Big {
+  return digits.div(Big(10).pow(decimals));
 }

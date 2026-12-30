@@ -15,19 +15,19 @@
     <div class="flex items-center gap-3">
       <div class="flex flex-1 flex-col">
         <div class="flex h-5 items-center">
-          <div class="h-3.5 w-24 skeleton bg-base-bg-subtle!" />
+          <div class="h-3.5 w-24 skeleton bg-base-bg-subtle" />
         </div>
         <div class="flex h-lh items-center text-display-lg">
-          <div class="h-10 w-36 skeleton bg-base-bg-subtle!" />
+          <div class="h-10 w-36 skeleton bg-base-bg-subtle" />
         </div>
       </div>
-      <div class="h-10 w-24 skeleton rounded-full bg-base-bg-subtle!" />
+      <div class="h-10 w-24 skeleton rounded-full bg-base-bg-subtle" />
     </div>
-    <!-- One member line: the avatar, the direction and the amount. -->
+    <!-- Member line placeholder matching avatar, direction text, and trailing amount chip. -->
     <div class="flex h-5 items-center gap-2">
-      <div class="size-5 skeleton rounded-md bg-base-bg-subtle!" />
-      <div class="h-3.5 w-28 skeleton bg-base-bg-subtle!" />
-      <div class="ml-auto h-3.5 w-14 skeleton bg-base-bg-subtle!" />
+      <div class="size-5 skeleton rounded-md bg-base-bg-subtle" />
+      <div class="h-3.5 w-28 skeleton bg-base-bg-subtle" />
+      <div class="ml-auto h-3.5 w-14 skeleton bg-base-bg-subtle" />
     </div>
   </div>
 </template>

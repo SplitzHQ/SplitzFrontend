@@ -21,7 +21,7 @@ function press(calculator: Calculator, keys: string) {
   }
 }
 
-/** Returns a new calculator after the key presses. With `limits`, the calculator blocks the keys over the limits. */
+/** Creates a calculator, loads an optional starting value, and runs the given key presses. */
 function after(keys: string, start: number | null = null, limits?: CalculatorLimits) {
   const calculator = useCalculator(limits ? { limits: () => limits } : {});
   calculator.initialize(start);
@@ -233,34 +233,34 @@ describe("useCalculator", () => {
     const usd: CalculatorLimits = { maxDecimals: 2, maxIntegerDigits: 7 };
     const jpy: CalculatorLimits = { maxDecimals: 0, maxIntegerDigits: 7 };
 
-    it("blocks the eighth digit before the dot", () => {
+    it("blocks digits past `maxIntegerDigits`", () => {
       const calculator = after("12345678", null, usd);
 
       expect(line(calculator)).toBe("1234567");
       expect(calculator.result.value).toBe(1_234_567);
     });
 
-    it("blocks a third decimal place", () => {
+    it("blocks digits past `maxDecimals`", () => {
       const calculator = after("1.239", null, usd);
 
       expect(line(calculator)).toBe("1.23");
     });
 
-    it("blocks the dot when the currency has no decimal places", () => {
+    it("blocks the decimal point when `maxDecimals` is 0", () => {
       const calculator = after("12.5", null, jpy);
 
       expect(line(calculator)).toBe("125");
       expect(calculator.result.value).toBe(125);
     });
 
-    it("blocks a digit that makes the value too large", () => {
+    it("blocks a digit that pushes the evaluated result past `maxIntegerDigits`", () => {
       const calculator = after("5000 × 5000", null, usd);
 
       expect(line(calculator)).toBe("5000 × 500");
       expect(calculator.result.value).toBe(2_500_000);
     });
 
-    it("returns false for a blocked key and true for an accepted key", () => {
+    it("returns false for a rejected key and true for an accepted key", () => {
       const calculator = after("1234567", null, usd);
 
       expect(calculator.input(8)).toBe(false);
@@ -268,26 +268,26 @@ describe("useCalculator", () => {
       expect(calculator.input(1)).toBe(true);
     });
 
-    it("rounds the value half up to the decimal places", () => {
+    it("rounds the result half up to `maxDecimals`", () => {
       expect(after("10 ÷ 3", null, usd).result.value).toBe(3.33);
       expect(after("2 ÷ 3", null, usd).result.value).toBe(0.67);
       expect(after("10 ÷ 4", null, jpy).result.value).toBe(3);
     });
 
-    it("keeps a negative adjustment in the limits", () => {
+    it("enforces limits on negative adjustments", () => {
       const calculator = after("- 12345678", null, usd);
 
       expect(line(calculator)).toBe("0 - 1234567");
       expect(calculator.result.value).toBe(-1_234_567);
     });
 
-    it("always accepts backspace", () => {
+    it("always accepts backspace even when initialized above the limit", () => {
       const calculator = after("back", 123_456_789, usd);
 
       expect(line(calculator)).toBe("12345678");
     });
 
-    it("has no limits without the option", () => {
+    it("enforces no limits when the option is omitted", () => {
       expect(line(after("123456789.123"))).toBe("123456789.123");
     });
   });

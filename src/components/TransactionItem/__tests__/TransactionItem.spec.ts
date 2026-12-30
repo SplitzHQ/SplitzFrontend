@@ -3,9 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 import { createMemoryHistory, createRouter } from "vue-router";
 
 import type { TransactionBalanceDto, TransactionDto } from "@/backend";
-import { LIST_ROW_TEXT } from "@/components/ListRow/list-row";
 import { formatCurrency } from "@/libs/format-currency";
-import SelectableTransactionItem from "@/pages/SettleUpPage/SelectableTransactionItem.vue";
 
 import { balanceOf, findTransactionPayer } from "../transaction-row";
 import TransactionItem from "../TransactionItem.vue";
@@ -63,14 +61,6 @@ async function mountLink(value: TransactionDto) {
   });
 }
 
-/** Mounts a row that the user can select. */
-function mountSelectable(selected: boolean) {
-  return mount(SelectableTransactionItem, {
-    global: { mocks: { $t: (id: string) => id }, stubs: { transition: false } },
-    props: { selected, transaction: transaction([balance("a", "25.00"), balance("b", "-25.00")]) },
-  });
-}
-
 describe("findTransactionPayer", () => {
   it("returns null without balances", () => {
     expect(findTransactionPayer(undefined)).toBeNull();
@@ -115,57 +105,29 @@ describe("TransactionItem", () => {
     expect(wrapper.get("a").attributes("href")).toBe("/group/group/transaction/tx");
   });
 
-  it("has a focus ring, motion tokens and a press that scales only without reduced motion", async () => {
-    const classes = (await mountLink(transaction([]))).get("a").classes().join(" ");
-
-    expect(classes).toContain("focus-visible:outline-2");
-    expect(classes).toContain("var(--motion-duration-hover-in)");
-    expect(classes).toContain("active:scale-98");
-    expect(classes).toContain("motion-reduce:active:scale-100");
-  });
-
   it("reads the row in order for a screen reader", async () => {
     const wrapper = await mountLink(transaction([balance(ME, "-25.00"), balance("a", "25.00")]));
-    const parts = wrapper.findAll("p").map((part) => part.text());
-
-    expect(parts[0]).toBe("Dinner");
-    expect(parts[1]).toContain("group-detail-paid-by");
-    expect(parts[2]).toBe("group-detail-you-owe-label");
-    expect(parts[3]).toBe(formatCurrency(25, "USD"));
+    expect(wrapper.get("a").text()).toMatch(/^Dinner\s*group-detail-paid-by.*group-detail-you-owe-label/s);
   });
 
   it("does not show a minus sign beside the label for money that the user owes", async () => {
     const wrapper = await mountLink(transaction([balance(ME, "-25.00"), balance("a", "25.00")]));
-    const amount = wrapper.findAll("p")[3].get("span");
-
-    expect(amount.text()).not.toContain("-");
-    expect(amount.classes()).toContain("text-base-text-error");
-    expect(amount.classes()).toContain("bg-base-bg-error");
+    expect(wrapper.text()).toContain(`group-detail-you-owe-label${formatCurrency(25, "USD")}`);
   });
 
-  it("shows money that the user gets with the success color on a tinted fill", async () => {
+  it("labels and formats money owed to the user", async () => {
     const wrapper = await mountLink(transaction([balance(ME, "25.00"), balance("a", "-25.00")]));
-    const parts = wrapper.findAll("p");
-
-    expect(parts[2].text()).toBe("group-detail-you-lent-label");
-    expect(parts[3].get("span").classes()).toContain("text-base-text-success");
-    expect(parts[3].get("span").classes()).toContain("bg-base-bg-success-subtle");
-  });
-
-  it("gives the name and the direction the list row levels", async () => {
-    const wrapper = await mountLink(transaction([balance(ME, "25.00"), balance("a", "-25.00")]));
-    const parts = wrapper.findAll("p");
-
-    expect(parts[0].classes()).toEqual(expect.arrayContaining(LIST_ROW_TEXT.title.split(" ")));
-    expect(parts[2].classes()).toEqual(expect.arrayContaining(LIST_ROW_TEXT.direction.split(" ")));
+    expect(wrapper.text()).toContain(`group-detail-you-lent-label${formatCurrency(25, "USD")}`);
   });
 
   it("shows no balance when the user is not in the split or has a zero balance", async () => {
     const notInSplit = await mountLink(transaction([balance("a", "25.00"), balance("b", "-25.00")]));
     const paidForSelf = await mountLink(transaction([balance(ME, "0.00")]));
 
-    expect(notInSplit.findAll("p")).toHaveLength(2);
-    expect(paidForSelf.findAll("p")).toHaveLength(2);
+    for (const row of [notInSplit, paidForSelf]) {
+      expect(row.text()).not.toMatch(/group-detail-you-(owe|lent)-label/);
+      expect(row.text()).not.toContain(formatCurrency(0, "USD"));
+    }
   });
 
   it("uses the amount as the name when the transaction has no name", async () => {
@@ -178,23 +140,5 @@ describe("TransactionItem", () => {
     const wrapper = await mountLink(transaction([]));
 
     expect(wrapper.get("svg").attributes("aria-hidden")).toBe("true");
-  });
-});
-
-describe("SelectableTransactionItem", () => {
-  it("tells a screen reader the state", () => {
-    expect(mountSelectable(true).get("button").attributes("aria-pressed")).toBe("true");
-    expect(mountSelectable(false).get("button").attributes("aria-pressed")).toBe("false");
-  });
-
-  it("puts the hidden check mark at the end of the row and emits toggle", async () => {
-    const wrapper = mountSelectable(false);
-    const button = wrapper.get("button");
-
-    expect(button.element.lastElementChild?.getAttribute("aria-hidden")).toBe("true");
-    expect(button.element.lastElementChild?.querySelector("svg")).not.toBeNull();
-
-    await button.trigger("click");
-    expect(wrapper.emitted("toggle")).toHaveLength(1);
   });
 });

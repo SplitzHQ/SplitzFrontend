@@ -110,9 +110,38 @@ describe("useTransactionStore receipt recognition", () => {
     expect(store.receiptId).toBeUndefined();
     expect(store.previewPhotoBase64).toBeUndefined();
   });
+
+  it("includes the payer's full credit balance when the payer is not in the split", async () => {
+    const store = useTransactionStore();
+    store.transaction = { amount: 173, currency: "USD", groupId: "g1", name: "Dinner", userId: "u2" };
+    store.members = [
+      { id: "u1", userName: "Alice" },
+      { id: "u2", userName: "Bob" },
+      { id: "u3", userName: "Cara" },
+    ];
+    store.paidBy = "u2";
+    store.addToIncludedMembers("u1");
+    store.addToIncludedMembers("u3");
+    transactionApiMock.addTransaction.mockImplementation(({ transactionInputDto }) =>
+      Promise.resolve({ ...transactionInputDto!, balances: [], transactionId: "t2" })
+    );
+
+    await store.saveTransaction();
+
+    const balances = transactionApiMock.addTransaction.mock.calls[0][0].transactionInputDto!.balances ?? [];
+    expect(balances).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ balance: "-86.50", userId: "u1" }),
+        expect.objectContaining({ balance: "-86.50", userId: "u3" }),
+        expect.objectContaining({ balance: "173.00", userId: "u2" }),
+      ])
+    );
+    const sum = balances.reduce((total, entry) => total + Number(entry.balance), 0);
+    expect(sum).toBeCloseTo(0, 6);
+  });
 });
 
-/** Makes a draft that three members split equally. The first member paid. */
+/** Creates a draft split equally among three members with the first member paying. */
 function splitAmongThree(amount: number, currency: string) {
   const store = useTransactionStore();
   store.transaction = { amount, currency, groupId: "g1", userId: "u1" };
@@ -150,6 +179,14 @@ describe("useTransactionStore currency decimal places", () => {
     expect(Object.values(store.finalSplitAmount).map((value) => value.toFixed(2))).toEqual(["3.34", "3.33", "3.33"]);
   });
 
+  it("splits a KWD amount in thousandths including a 0.001 remainder", () => {
+    const store = splitAmongThree(1, "KWD");
+
+    expect(store.amountDecimals).toBe(3);
+    expect(Object.values(store.finalSplitAmount).map((value) => value.toFixed(3))).toEqual(["0.334", "0.333", "0.333"]);
+    expect(store.isUserInputValid).toBe(true);
+  });
+
   it("saves a JPY expense with no decimal places", async () => {
     const store = splitAmongThree(1000, "JPY");
 
@@ -159,6 +196,30 @@ describe("useTransactionStore currency decimal places", () => {
     expect(input.amount).toBe("1000");
     expect(input.name).toBe("Expense - JPY 1000");
     expect(input.balances?.map((entry) => entry.balance)).toEqual(["666", "-333", "-333"]);
+  });
+
+  it("formats a non-split payer credit using the currency decimal places", async () => {
+    const store = useTransactionStore();
+    store.transaction = { amount: 1000, currency: "JPY", groupId: "g1", name: "Ramen", userId: "u2" };
+    store.members = [
+      { id: "u1", userName: "Alice" },
+      { id: "u2", userName: "Bob" },
+      { id: "u3", userName: "Cara" },
+    ];
+    store.paidBy = "u2";
+    store.addToIncludedMembers("u1");
+    store.addToIncludedMembers("u3");
+
+    await store.saveTransaction();
+
+    const balances = transactionApiMock.addTransaction.mock.calls[0][0].transactionInputDto!.balances ?? [];
+    expect(balances).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ balance: "-500", userId: "u1" }),
+        expect.objectContaining({ balance: "-500", userId: "u3" }),
+        expect.objectContaining({ balance: "1000", userId: "u2" }),
+      ])
+    );
   });
 
   it("saves a KWD expense with three decimal places", async () => {

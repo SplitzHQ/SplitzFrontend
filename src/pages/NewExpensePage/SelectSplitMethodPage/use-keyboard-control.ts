@@ -1,45 +1,44 @@
 import { computed, ref, watch } from "vue";
 
 import { useTransactionStore } from "@/stores/transaction";
+import type { SplitMethod } from "@/types/split-method";
 
 const keyboardValue = ref(0);
 const focusedInputUserId = ref<string | null>(null);
 
+/** Shares the active split input value and decimal limit between member rows and the on-screen keyboard. */
 export const useKeyboardControl = () => {
   const transactionStore = useTransactionStore();
 
-  watch(keyboardValue, (newValue) => {
-    if (focusedInputUserId.value) {
-      switch (transactionStore.splitMethod) {
-        case "percentage": {
-          if (newValue === 0) transactionStore.splitByPercentageDetails[focusedInputUserId.value] = undefined;
-          else transactionStore.splitByPercentageDetails[focusedInputUserId.value] = newValue;
-          break;
-        }
-        case "shares": {
-          if (newValue === 0) transactionStore.splitBySharesDetails[focusedInputUserId.value] = undefined;
-          else transactionStore.splitBySharesDetails[focusedInputUserId.value] = newValue;
-          break;
-        }
-        case "adjustment": {
-          if (newValue === 0) transactionStore.splitByAdjustmentDetails[focusedInputUserId.value] = undefined;
-          else transactionStore.splitByAdjustmentDetails[focusedInputUserId.value] = newValue;
-          break;
-        }
-        case "custom": {
-          if (newValue === 0) transactionStore.splitByCustomDetails[focusedInputUserId.value] = undefined;
-          else transactionStore.splitByCustomDetails[focusedInputUserId.value] = newValue;
-          break;
-        }
-        case "equally":
-          break;
-      }
+  /** Returns the per-member value map for the given split method, or `null` when equal splits take no custom input. */
+  const getSplitDetails = (method: SplitMethod): Record<string, number | undefined> | null => {
+    switch (method) {
+      case "percentage":
+        return transactionStore.splitByPercentageDetails;
+      case "shares":
+        return transactionStore.splitBySharesDetails;
+      case "adjustment":
+        return transactionStore.splitByAdjustmentDetails;
+      case "custom":
+        return transactionStore.splitByCustomDetails;
+      case "equally":
+        return null;
     }
+  };
+
+  watch(keyboardValue, (newValue) => {
+    const userId = focusedInputUserId.value;
+    if (!userId) return;
+
+    const details = getSplitDetails(transactionStore.splitMethod);
+    if (!details) return;
+
+    details[userId] = newValue === 0 ? undefined : newValue;
   });
 
   /**
-   * The decimal places that the keyboard accepts for the current split method.
-   * A share count is a whole number. A percentage has two places. An amount follows the currency, so JPY has none.
+   * Decimal places allowed on the keyboard for the current split method.
+   * Shares use whole numbers, percentages allow two decimal places, and amounts follow the currency.
    */
   const keyboardDecimals = computed(() => {
     switch (transactionStore.splitMethod) {
@@ -54,27 +53,13 @@ export const useKeyboardControl = () => {
     }
   });
 
+  /** Focuses a member's split input and loads their saved value into the keyboard. */
   const setFocusedInputUserId = (userId: string | null) => {
     focusedInputUserId.value = userId;
-    if (userId) {
-      switch (transactionStore.splitMethod) {
-        case "percentage":
-          keyboardValue.value = transactionStore.splitByPercentageDetails[userId] ?? 0;
-          break;
-        case "shares":
-          keyboardValue.value = transactionStore.splitBySharesDetails[userId] ?? 0;
-          break;
-        case "adjustment":
-          keyboardValue.value = transactionStore.splitByAdjustmentDetails[userId] ?? 0;
-          break;
-        case "custom":
-          keyboardValue.value = transactionStore.splitByCustomDetails[userId] ?? 0;
-          break;
-        case "equally":
-          keyboardValue.value = 0;
-          break;
-      }
-    }
+    if (!userId) return;
+
+    const details = getSplitDetails(transactionStore.splitMethod);
+    keyboardValue.value = details?.[userId] ?? 0;
   };
 
   return {
