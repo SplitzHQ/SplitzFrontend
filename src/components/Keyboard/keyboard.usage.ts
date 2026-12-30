@@ -61,8 +61,8 @@ export const LAYOUT_RULES: UsageRule[] = [
     title: "One keyboard, several values",
   },
   {
-    rule: "Set `max-decimals` from the value being edited. Amounts use `amountDecimals` from the transaction store (via `currencyFractionDigits`: 0 for JPY, 2 for USD). Percentages use 2 decimal places, and share counts use 0. Keep `max-integer-digits` at its default of 7.",
-    title: "Limits",
+    rule: "Apply decimal and magnitude limits in the caller rather than inside Keyboard. Bind `v-model` to a local string ref so expressions run freely, then clamp and round with `clampAmount` before writing to the store.",
+    title: "Limits belong in the caller",
   },
   {
     rule: "Do not change the keys. `button.usage.ts` says that a number key is an xl ghost button that does not fill an action area. The height is 52px.",
@@ -77,7 +77,7 @@ export const BEHAVIOR_RULES: UsageRule[] = [
     title: "Order",
   },
   {
-    rule: "The math uses big.js, so `0.1 + 0.2` is `0.3`. The value in `v-model` is a JavaScript number rounded half up to `max-decimals`. With two places, `10 ÷ 3` gives 3.33.",
+    rule: 'The math uses big.js, so `0.1 + 0.2` is `"0.3"`. The value in `v-model` is a plain decimal string that never uses scientific notation. The caller rounds and clamps it when storing, using `clampAmount`.',
     title: "Exact math",
   },
   {
@@ -87,14 +87,6 @@ export const BEHAVIOR_RULES: UsageRule[] = [
   {
     rule: "A second operator replaces the first. Plus, times and divide do nothing on an empty line. Minus on an empty line starts `0 -`, because an adjustment can be negative.",
     title: "Operators",
-  },
-  {
-    rule: "Each number accepts at most `max-integer-digits` digits before the dot and `max-decimals` digits after it. The evaluated total must also fit within `max-integer-digits`, so `5000 × 5000` stops at `5000 × 500`. When `max-decimals` is 0, the dot key does nothing. Keeping the default at 7 digits avoids scientific notation from `toFixed`.",
-    title: "Length and decimal places",
-  },
-  {
-    rule: "A key that exceeds a limit leaves the line unchanged, shakes the expression line once, and triggers a short vibration with no error message. Reduced motion disables the shake while keeping vibration. iOS Safari does not support vibration, so iPhones show only the shake. Backspace always works even if an external value starts over the limit.",
-    title: "Over a limit",
   },
   {
     rule: "Backspace removes one character. The line keeps the dot and the zeros that the user typed, so `1.50` stays `1.50`.",

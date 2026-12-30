@@ -1,16 +1,15 @@
 <script setup lang="ts">
 import { PhBackspace, PhDivide, PhMinus, PhPlus, PhX } from "@phosphor-icons/vue";
 import { useFluent } from "fluent-vue";
-import { computed, useTemplateRef, watch } from "vue";
+import { computed, watch } from "vue";
 
 import SButton from "@/components/SButton/SButton.vue";
-import { shakeElement } from "@/libs/motion";
 
 import useCalculator, { type CalculatorInput, type Operator } from "./UseCalculator";
 
 /**
  * On-screen number keyboard with a calculator expression line above the keys. See `keyboard.usage.ts` for usage rules.
- * The evaluated value is exposed via `v-model`; the caller renders the formatted amount.
+ * The evaluated total is exposed via `v-model` as a plain decimal string; the caller formats, rounds, and clamps it.
  */
 export interface KeyboardProps {
   /**
@@ -18,26 +17,15 @@ export interface KeyboardProps {
    * `ghost` leaves the background transparent for an inline page keyboard.
    */
   variant: "ghost" | "primary";
-  /** Maximum digits allowed before the decimal point in each operand and in the result. Defaults to 7. */
-  maxIntegerDigits?: number;
-  /**
-   * Maximum digits allowed after the decimal point. The result rounds to this count, and 0 blocks the decimal key.
-   * Defaults to 2. For monetary amounts, pass `currencyFractionDigits` for the currency.
-   */
-  maxDecimals?: number;
 }
 
 type KeyboardKey = CalculatorInput | Operator | "." | "backspace";
 
-/** Short haptic pulse in milliseconds when a key press exceeds a limit. */
-const REJECT_VIBRATION_MS = 20;
-
-const model = defineModel<number | null>();
-const { maxIntegerDigits = 7, maxDecimals = 2 } = defineProps<KeyboardProps>();
+const model = defineModel<string>();
+defineProps<KeyboardProps>();
 
 const { $t } = useFluent();
-const calculator = useCalculator({ limits: () => ({ maxDecimals, maxIntegerDigits }) });
-const lineEl = useTemplateRef("line");
+const calculator = useCalculator();
 
 calculator.initialize(model.value ?? null);
 
@@ -53,37 +41,29 @@ watch(
 
 const expression = computed(() => calculator.expression.value.join(" "));
 
-/** Dispatches one key press to the calculator and returns `false` when it exceeds a limit. Backspace always succeeds. */
-function applyKeyPress(key: KeyboardKey): boolean {
+/** Handles one key press and writes the updated decimal string to `v-model`. */
+function input(key: KeyboardKey) {
   switch (key) {
     case "backspace":
       calculator.backspace();
-      return true;
+      break;
     case ".":
-      return calculator.dot();
+      calculator.dot();
+      break;
     case "+":
-      return calculator.plus();
+      calculator.plus();
+      break;
     case "-":
-      return calculator.minus();
+      calculator.minus();
+      break;
     case "×":
-      return calculator.times();
+      calculator.times();
+      break;
     case "÷":
-      return calculator.div();
+      calculator.div();
+      break;
     default:
-      return calculator.input(key);
-  }
-}
-
-/**
- * Handles a keypad tap and updates `v-model`.
- * When a key exceeds a limit, the value stays unchanged and the expression line shakes with a short vibration.
- * Reduced motion disables the shake while keeping haptic vibration on supported devices (iOS Safari omits `vibrate`).
- */
-function input(key: KeyboardKey) {
-  if (!applyKeyPress(key)) {
-    shakeElement(lineEl.value);
-    navigator.vibrate?.(REJECT_VIBRATION_MS);
-    return;
+      calculator.input(key);
   }
 
   model.value = calculator.result.value;
@@ -99,7 +79,6 @@ function input(key: KeyboardKey) {
   >
     <!-- Screen readers announce the expression line after each key press; the caller displays the formatted total. -->
     <div
-      ref="line"
       class="flex h-7 items-center justify-center text-lg font-normal text-base-text-brand"
       aria-live="polite"
       aria-atomic="true"

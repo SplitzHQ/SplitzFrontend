@@ -19,7 +19,7 @@ const { $t } = useFluent();
 
 // transaction store
 const transactionStore = useTransactionStore();
-const { keyboardValue, keyboardDecimals, focusedInputUserId, setFocusedInputUserId } = useKeyboardControl();
+const { keyboardValue, focusedInputUserId, setFocusedInputUserId } = useKeyboardControl();
 
 // Handle click outside to close the keyboard
 const handleClickOutside = () => {
@@ -130,7 +130,6 @@ const { height: keyboardHeight } = useElementSize(keyboardContainer);
                 <Keyboard
                   :key="focusedInputUserId"
                   v-model="keyboardValue"
-                  :max-decimals="keyboardDecimals"
                   class="px-safe-4 pb-safe-4"
                   variant="primary"
                 />

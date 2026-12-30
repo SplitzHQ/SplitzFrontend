@@ -1,12 +1,13 @@
-import { computed, ref, watch } from "vue";
+import { ref, watch } from "vue";
 
+import { clampAmount, type AmountLimitOptions } from "@/libs/amount-limit";
 import { useTransactionStore } from "@/stores/transaction";
 import type { SplitMethod } from "@/types/split-method";
 
-const keyboardValue = ref(0);
+const keyboardValue = ref("0");
 const focusedInputUserId = ref<string | null>(null);
 
-/** Shares the active split input value and decimal limit between member rows and the on-screen keyboard. */
+/** Shares the active split input string between member rows and the on-screen keyboard, clamping values on write. */
 export const useKeyboardControl = () => {
   const transactionStore = useTransactionStore();
 
@@ -26,6 +27,21 @@ export const useKeyboardControl = () => {
     }
   };
 
+  /** Returns the decimal and sign limits for the active split method. */
+  const getLimitOptions = (method: SplitMethod): AmountLimitOptions => {
+    switch (method) {
+      case "shares":
+        return { allowNegative: false, maxDecimals: 0 };
+      case "percentage":
+        return { allowNegative: false, maxDecimals: 2 };
+      case "adjustment":
+        return { allowNegative: true, maxDecimals: transactionStore.amountDecimals };
+      case "custom":
+      case "equally":
+        return { allowNegative: false, maxDecimals: transactionStore.amountDecimals };
+    }
+  };
+
   watch(keyboardValue, (newValue) => {
     const userId = focusedInputUserId.value;
     if (!userId) return;
@@ -33,24 +49,8 @@ export const useKeyboardControl = () => {
     const details = getSplitDetails(transactionStore.splitMethod);
     if (!details) return;
 
-    details[userId] = newValue === 0 ? undefined : newValue;
-  });
-
-  /**
-   * Decimal places allowed on the keyboard for the current split method.
-   * Shares use whole numbers, percentages allow two decimal places, and amounts follow the currency.
-   */
-  const keyboardDecimals = computed(() => {
-    switch (transactionStore.splitMethod) {
-      case "shares":
-        return 0;
-      case "percentage":
-        return 2;
-      case "adjustment":
-      case "custom":
-      case "equally":
-        return transactionStore.amountDecimals;
-    }
+    const clamped = clampAmount(newValue, getLimitOptions(transactionStore.splitMethod));
+    details[userId] = clamped === 0 ? undefined : clamped;
   });
 
   /** Focuses a member's split input and loads their saved value into the keyboard. */
@@ -59,12 +59,11 @@ export const useKeyboardControl = () => {
     if (!userId) return;
 
     const details = getSplitDetails(transactionStore.splitMethod);
-    keyboardValue.value = details?.[userId] ?? 0;
+    keyboardValue.value = String(details?.[userId] ?? 0);
   };
 
   return {
     focusedInputUserId,
-    keyboardDecimals,
     keyboardValue,
     setFocusedInputUserId,
   };

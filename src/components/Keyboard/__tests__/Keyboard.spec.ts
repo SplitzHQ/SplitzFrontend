@@ -1,5 +1,5 @@
 import { mount } from "@vue/test-utils";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { nextTick } from "vue";
 
 import Keyboard from "../Keyboard.vue";
@@ -7,28 +7,15 @@ import Keyboard from "../Keyboard.vue";
 vi.mock("fluent-vue", () => ({ useFluent: () => ({ $t: (id: string) => id }) }));
 
 /** Mounts a keyboard that writes the model back, as a parent with `v-model` does. */
-function mountKeyboard(
-  modelValue: number | null = 0,
-  variant: "ghost" | "primary" = "ghost",
-  limits: { maxDecimals?: number; maxIntegerDigits?: number } = {}
-) {
+function mountKeyboard(modelValue = "0", variant: "ghost" | "primary" = "ghost") {
   const wrapper = mount(Keyboard, {
     props: {
       modelValue,
-      "onUpdate:modelValue": (value: number | null | undefined) => wrapper.setProps({ modelValue: value }),
+      "onUpdate:modelValue": (value: string | undefined) => wrapper.setProps({ modelValue: value }),
       variant,
-      ...limits,
     },
   });
   return wrapper;
-}
-
-/** Triggers a sequence of keypad clicks one after another so each update finishes before the next key press. */
-function pressKeys(wrapper: ReturnType<typeof mountKeyboard>, names: string[]) {
-  return names.reduce<Promise<unknown>>(
-    (chain, name) => chain.then(() => key(wrapper, name).trigger("click")),
-    Promise.resolve()
-  );
 }
 
 /** Returns the key with this text or this accessible name. */
@@ -91,14 +78,14 @@ describe("Keyboard", () => {
     expect(expression.attributes("aria-atomic")).toBe("true");
   });
 
-  it("writes the value to the model after each key press", async () => {
+  it("writes the value as a string to the model after each key press", async () => {
     const wrapper = mountKeyboard();
 
     await key(wrapper, "1").trigger("click");
     await key(wrapper, "keyboard-decimal").trigger("click");
     await key(wrapper, "5").trigger("click");
 
-    expect(wrapper.props("modelValue")).toBe(1.5);
+    expect(wrapper.props("modelValue")).toBe("1.5");
     expect(line(wrapper)).toBe("1.5");
   });
 
@@ -108,31 +95,31 @@ describe("Keyboard", () => {
     await key(wrapper, "2").trigger("click");
     await key(wrapper, "keyboard-plus").trigger("click");
     await key(wrapper, "3").trigger("click");
-    expect(wrapper.props("modelValue")).toBe(5);
+    expect(wrapper.props("modelValue")).toBe("5");
 
     await key(wrapper, "keyboard-backspace").trigger("click");
     expect(line(wrapper)).toBe("2 +");
-    expect(wrapper.props("modelValue")).toBe(2);
+    expect(wrapper.props("modelValue")).toBe("2");
   });
 
   it("does not fail on a division by zero", async () => {
-    const wrapper = mountKeyboard(8);
+    const wrapper = mountKeyboard("8");
 
     await key(wrapper, "keyboard-divide").trigger("click");
     await key(wrapper, "0").trigger("click");
 
     expect(line(wrapper)).toBe("8 ÷ 0");
-    expect(wrapper.props("modelValue")).toBe(8);
+    expect(wrapper.props("modelValue")).toBe("8");
   });
 
   it("shows the starting value at the first render", () => {
-    expect(line(mountKeyboard(12.5))).toBe("12.5");
+    expect(line(mountKeyboard("12.5"))).toBe("12.5");
   });
 
   it("loads a value that comes from outside", async () => {
-    const wrapper = mountKeyboard(5);
+    const wrapper = mountKeyboard("5");
 
-    await wrapper.setProps({ modelValue: 7 });
+    await wrapper.setProps({ modelValue: "7" });
     await nextTick();
 
     expect(line(wrapper)).toBe("7");
@@ -149,70 +136,10 @@ describe("Keyboard", () => {
   });
 
   it.each(["ghost", "primary"] as const)("accepts digit input with the %s variant", async (variant) => {
-    const wrapper = mountKeyboard(0, variant);
+    const wrapper = mountKeyboard("0", variant);
 
     await key(wrapper, "2").trigger("click");
 
     expect(line(wrapper)).toBe("2");
-  });
-
-  describe("limits", () => {
-    afterEach(() => {
-      Reflect.deleteProperty(navigator, "vibrate");
-      Reflect.deleteProperty(Element.prototype, "animate");
-    });
-
-    it("accepts seven integer digits and two decimal places by default", async () => {
-      const wrapper = mountKeyboard();
-
-      await pressKeys(wrapper, ["1", "2", "3", "4", "5", "6", "7", "8"]);
-      expect(line(wrapper)).toBe("1234567");
-
-      await wrapper.setProps({ modelValue: 0 });
-      await pressKeys(wrapper, ["1", "keyboard-decimal", "2", "3", "4"]);
-      expect(line(wrapper)).toBe("1.23");
-      expect(wrapper.props("modelValue")).toBe(1.23);
-    });
-
-    it("blocks the decimal point key when `maxDecimals` is 0", async () => {
-      const wrapper = mountKeyboard(0, "ghost", { maxDecimals: 0 });
-
-      await pressKeys(wrapper, ["5", "keyboard-decimal", "5"]);
-
-      expect(line(wrapper)).toBe("55");
-    });
-
-    it("writes a rounded value to the model", async () => {
-      const wrapper = mountKeyboard();
-
-      await pressKeys(wrapper, ["1", "0", "keyboard-divide", "3"]);
-
-      expect(wrapper.props("modelValue")).toBe(3.33);
-    });
-
-    it("vibrates and preserves the model when a key exceeds a limit", async () => {
-      const vibrate = vi.fn();
-      // jsdom does not define `navigator.vibrate`, so stub it for this test.
-      Object.defineProperty(navigator, "vibrate", { configurable: true, value: vibrate });
-      const wrapper = mountKeyboard(0, "ghost", { maxIntegerDigits: 2 });
-
-      await pressKeys(wrapper, ["9", "9"]);
-      expect(vibrate).not.toHaveBeenCalled();
-
-      await pressKeys(wrapper, ["9"]);
-      expect(vibrate).toHaveBeenCalledTimes(1);
-      expect(wrapper.props("modelValue")).toBe(99);
-    });
-
-    it("shakes the expression line when a key exceeds a limit", async () => {
-      const animate = vi.fn();
-      Element.prototype.animate = animate;
-      const wrapper = mountKeyboard(0, "ghost", { maxIntegerDigits: 1 });
-
-      await pressKeys(wrapper, ["9", "9"]);
-
-      expect(animate).toHaveBeenCalledTimes(1);
-      expect(animate.mock.instances[0]).toBe(wrapper.get("[data-test='keyboard-expression']").element);
-    });
   });
 });

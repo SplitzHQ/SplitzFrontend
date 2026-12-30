@@ -65,7 +65,7 @@ const SHAKE_OFFSETS = [0, -3, 2, -1, 0];
 
 /**
  * Shakes an element horizontally once to signal rejected input.
- * Used by TextInput on a new validation error and by Keyboard when a key exceeds a limit.
+ * Used by TextInput when a new validation error appears.
  * Skips the animation when reduced motion sets the duration to 0.
  */
 export function shakeElement(element: Element | null | undefined): void {

@@ -16,52 +16,18 @@ export type Operator = "+" | "-" | "×" | "÷";
 
 type CalculatorStack = PartialNumber | Operator;
 
-/** Digit limits enforced on the calculator line. See `keyboard.usage.ts` for app defaults. */
-export interface CalculatorLimits {
-  /** Maximum digits allowed after the decimal point. The evaluated result rounds to this count, and 0 blocks the dot key. */
-  maxDecimals: number;
-  /** Maximum digits allowed before the decimal point in each operand and in the rounded result. */
-  maxIntegerDigits: number;
-}
-
-/** Options passed to `useCalculator`. */
-export interface CalculatorOptions {
-  /** Getter returning the active limits so changes to currency or split method take effect while the keyboard is open. */
-  limits?: () => CalculatorLimits;
-}
-
 /**
  * Manages the expression line and evaluated total for the on-screen number keyboard.
  *
- * Uses `big.js` to avoid floating-point drift (for example `0.1 + 0.2 === 0.3`). Operations evaluate left to right,
- * and `expression` inserts parentheses when needed to show that order. Every key action except `backspace` returns
- * `false` and leaves the line unchanged if the key would exceed the active limits.
+ * Uses `big.js` and exposes `result` as a plain decimal string so arithmetic stays exact (for example `0.1 + 0.2`
+ * gives `"0.3"`) and large values never lose precision or switch to scientific notation. Operations evaluate left to
+ * right, and `expression` inserts parentheses when needed to show that order.
  */
-export default function useCalculator({ limits }: CalculatorOptions = {}) {
+export default function useCalculator() {
   const stack = ref<CalculatorStack[]>([]);
 
-  /**
-   * Applies a stack mutation and rolls it back if the resulting line exceeds the active limits.
-   * Checking after the change handles cases where an operator or digit pushes a previously valid expression over the
-   * result limit (for example `5000 × 5000`).
-   */
-  function runWithinLimits(mutate: () => void): boolean {
-    const activeLimits = limits?.();
-    if (!activeLimits) {
-      mutate();
-      return true;
-    }
-
-    const previousStack = cloneStack(stack.value);
-    mutate();
-    if (isWithinLimits(stack.value, activeLimits)) return true;
-
-    stack.value = previousStack;
-    return false;
-  }
-
   /** Appends a digit to the current number, or starts a new number if the line is empty or ends with an operator. */
-  function appendDigit(digit: CalculatorInput) {
+  function input(digit: CalculatorInput) {
     const last = stack.value[stack.value.length - 1];
     if (!last || isOperator(last)) {
       stack.value.push([new Big(digit), false, 0]);
@@ -76,8 +42,44 @@ export default function useCalculator({ limits }: CalculatorOptions = {}) {
     }
   }
 
+  /** Pushes an operator, replacing the previous operator if two are pressed in a row. */
+  function pushOperator(operator: Operator) {
+    const last = stack.value[stack.value.length - 1];
+    if (last && isOperator(last)) {
+      stack.value.pop();
+    }
+    stack.value.push(operator);
+  }
+
+  /** Handles the `+` key. Ignored on an empty line. */
+  function plus() {
+    if (stack.value.length === 0) return;
+    pushOperator("+");
+  }
+
+  /** Handles the `-` key. Starts `0 -` on an empty line so the user can enter a negative adjustment. */
+  function minus() {
+    if (stack.value.length === 0) {
+      stack.value.push([Big(0), false, 0], "-");
+      return;
+    }
+    pushOperator("-");
+  }
+
+  /** Handles the `×` key. Ignored on an empty line. */
+  function times() {
+    if (stack.value.length === 0) return;
+    pushOperator("×");
+  }
+
+  /** Handles the `÷` key. Ignored on an empty line. */
+  function div() {
+    if (stack.value.length === 0) return;
+    pushOperator("÷");
+  }
+
   /** Adds a decimal point to the current number, or starts `0.` after an empty line or operator. */
-  function appendDot() {
+  function dot() {
     const last = stack.value[stack.value.length - 1];
     if (!last || isOperator(last)) {
       stack.value.push([Big(0), true, 0]);
@@ -89,53 +91,7 @@ export default function useCalculator({ limits }: CalculatorOptions = {}) {
     }
   }
 
-  /** Pushes an operator, replacing the previous operator if two are pressed in a row. */
-  function pushOperator(operator: Operator) {
-    const last = stack.value[stack.value.length - 1];
-    if (last && isOperator(last)) {
-      stack.value.pop();
-    }
-    stack.value.push(operator);
-  }
-
-  /** Handles a digit key press and reports whether it stayed within limits. */
-  function input(digit: CalculatorInput): boolean {
-    return runWithinLimits(() => appendDigit(digit));
-  }
-
-  /** Handles the `+` key. Ignored on an empty line. */
-  function plus(): boolean {
-    if (stack.value.length === 0) return true;
-    return runWithinLimits(() => pushOperator("+"));
-  }
-
-  /** Handles the `-` key. Starts `0 -` on an empty line so the user can enter a negative adjustment. */
-  function minus(): boolean {
-    if (stack.value.length === 0) {
-      stack.value.push([Big(0), false, 0], "-");
-      return true;
-    }
-    return runWithinLimits(() => pushOperator("-"));
-  }
-
-  /** Handles the `×` key. Ignored on an empty line. */
-  function times(): boolean {
-    if (stack.value.length === 0) return true;
-    return runWithinLimits(() => pushOperator("×"));
-  }
-
-  /** Handles the `÷` key. Ignored on an empty line. */
-  function div(): boolean {
-    if (stack.value.length === 0) return true;
-    return runWithinLimits(() => pushOperator("÷"));
-  }
-
-  /** Handles the decimal point key and reports whether it stayed within limits. */
-  function dot(): boolean {
-    return runWithinLimits(appendDot);
-  }
-
-  /** Removes the last digit, decimal point, or operator from the line. Always allowed regardless of limits. */
+  /** Removes the last digit, decimal point, or operator from the line. */
   function backspace() {
     const last = stack.value[stack.value.length - 1];
     if (!last) return;
@@ -161,14 +117,27 @@ export default function useCalculator({ limits }: CalculatorOptions = {}) {
     }
   }
 
-  /** Replaces the line with a single number. Zero, null, and non-finite numbers clear the line. */
-  function initialize(value: number | null) {
-    if (value === null || value === 0 || !Number.isFinite(value)) {
+  /** Replaces the line with a single decimal string. Empty, zero, null, or invalid values clear the line. */
+  function initialize(value: string | null) {
+    const trimmed = value?.trim();
+    if (!trimmed) {
       stack.value = [];
       return;
     }
 
-    const bigValue = new Big(value);
+    let bigValue: Big;
+    try {
+      bigValue = new Big(trimmed);
+    } catch {
+      stack.value = [];
+      return;
+    }
+
+    if (bigValue.eq(0)) {
+      stack.value = [];
+      return;
+    }
+
     // `toFixed()` avoids scientific notation like "1e-7", so searching for "." works for all magnitudes.
     const formatted = bigValue.toFixed();
     const decimalIndex = formatted.indexOf(".");
@@ -183,8 +152,8 @@ export default function useCalculator({ limits }: CalculatorOptions = {}) {
     stack.value = [[scaledDigits, true, decimalPlaces]];
   }
 
-  /** Evaluated total, rounded half up to `maxDecimals` when limits are active. */
-  const result = computed(() => roundToLimits(evaluate(stack.value), limits?.()).toNumber());
+  /** Evaluated total as an exact plain decimal string. Returns `"0"` when the line is empty. */
+  const result = computed(() => evaluate(stack.value).toFixed());
 
   /** Formatted tokens for the expression display, with parentheses added where left-to-right order differs from precedence. */
   const expression = computed(() => {
@@ -219,11 +188,6 @@ export default function useCalculator({ limits }: CalculatorOptions = {}) {
     result,
     times,
   };
-}
-
-/** Shallowly clones the stack entries. `Big` instances are immutable, so copying tuples is enough. */
-function cloneStack(items: CalculatorStack[]): CalculatorStack[] {
-  return items.map((item) => (isOperator(item) ? item : ([...item] as PartialNumber)));
 }
 
 /** Evaluates the stack strictly from left to right. Returns 0 for an empty stack. */
@@ -273,32 +237,6 @@ function formatPartialNumber(entry: PartialNumber): string {
 /** Returns true when a higher-precedence operator follows `+` or `-`, requiring parentheses for left-to-right display. */
 function needsGrouping(previous: Operator | null, current: Operator): boolean {
   return (previous === "+" || previous === "-") && (current === "×" || current === "÷");
-}
-
-/** Rounds a value half up to the configured decimal places, or returns it unchanged when no limits are set. */
-function roundToLimits(value: Big, limits: CalculatorLimits | undefined): Big {
-  return limits ? value.round(limits.maxDecimals, Big.roundHalfUp) : value;
-}
-
-/** Counts the digits before the decimal point. `0.5` has 1 integer digit. */
-function countIntegerDigits(value: Big): number {
-  return value.abs().round(0, Big.roundDown).toFixed().length;
-}
-
-/**
- * Checks that every operand and the rounded result stay within the configured digit limits.
- * Checking the rounded total catches overflow from rounding (such as `9,999,999.996` rounding to `10,000,000`)
- * as well as large products like `5000 × 5000`.
- */
-function isWithinLimits(stack: CalculatorStack[], limits: CalculatorLimits): boolean {
-  const operandsFit = stack.every((item) => {
-    if (isOperator(item)) return true;
-    const [, hasDot, decimals] = item;
-    if (hasDot && limits.maxDecimals === 0) return false;
-    return decimals <= limits.maxDecimals && countIntegerDigits(evaluatePartialNumber(item)) <= limits.maxIntegerDigits;
-  });
-
-  return operandsFit && countIntegerDigits(roundToLimits(evaluate(stack), limits)) <= limits.maxIntegerDigits;
 }
 
 /** Type guard for operator tokens in the calculator stack. */
