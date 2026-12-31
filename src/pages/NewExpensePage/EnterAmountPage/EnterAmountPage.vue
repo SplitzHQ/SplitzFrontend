@@ -37,6 +37,7 @@ watch(
       maxDecimals: transactionStore.amountDecimals,
     });
     if ((nextAmount ?? 0) !== clampedFromKeyboard) {
+      // only update the keyboard input if the new amount differs from what the keyboard currently represents
       keyboardInput.value = String(nextAmount ?? 0);
     }
   }
