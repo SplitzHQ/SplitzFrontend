@@ -164,6 +164,69 @@ describe("useTransactionStore currency decimal places", () => {
     );
   });
 
+  it("rejects empty custom shares instead of splitting the expense equally", () => {
+    const store = splitAmongThree(10, "USD");
+    store.splitMethod = "custom";
+
+    expect(store.isUserInputValid).toBe(false);
+  });
+
+  it.each([
+    { currency: "USD", first: 8, second: 4, total: 10, valid: false },
+    { currency: "USD", first: 4, second: 5.99, total: 10, valid: false },
+    { currency: "USD", first: 4, second: 6.01, total: 10, valid: false },
+    { currency: "USD", first: 0.1, second: 0.2, total: 0.3, valid: true },
+    { currency: "KWD", first: 0.4, second: 0.599, total: 1, valid: false },
+  ])(
+    "preserves custom shares of $first and $second for $currency $total",
+    ({ currency, total, first, second, valid }) => {
+      const store = splitAmongThree(total, currency);
+      store.removeFromIncludedMembers("u3");
+      store.splitMethod = "custom";
+      store.splitByCustomDetails = { u1: first, u2: second };
+
+      expect(store.finalSplitAmount).toEqual({ u1: first, u2: second });
+      expect(store.isUserInputValid).toBe(valid);
+    }
+  );
+
+  it("keeps exact percentage shares when saving balances", async () => {
+    const store = splitAmongThree(1, "USD");
+    store.splitMethod = "percentage";
+    store.splitByPercentageDetails = { u1: 21, u2: 29, u3: 50 };
+
+    await store.saveTransaction();
+
+    const input = transactionApiMock.addTransaction.mock.calls[0][0].transactionInputDto!;
+    expect(input.balances?.map((entry) => entry.balance)).toEqual(["0.79", "-0.29", "-0.50"]);
+  });
+
+  it("does not move a cent between members when the weights divide exactly", () => {
+    const store = splitAmongThree(1, "USD");
+    store.splitMethod = "shares";
+    store.splitBySharesDetails = { u1: 21, u2: 29, u3: 50 };
+
+    expect(store.finalSplitAmount).toEqual({ u1: 0.21, u2: 0.29, u3: 0.5 });
+    expect(store.isUserInputValid).toBe(true);
+  });
+
+  it("accepts adjustments that leave exactly one cent to distribute", () => {
+    const store = splitAmongThree(0.3, "USD");
+    store.splitMethod = "adjustment";
+    store.splitByAdjustmentDetails = { u1: 0.1, u2: 0.1, u3: 0.09 };
+
+    expect(store.finalSplitAmount).toEqual({ u1: 0.11, u2: 0.1, u3: 0.09 });
+    expect(store.isUserInputValid).toBe(true);
+  });
+
+  it("rejects custom shares that would lose precision on save", () => {
+    const store = splitAmongThree(1, "USD");
+    store.splitMethod = "custom";
+    store.splitByCustomDetails = { u1: 0.125, u2: 0.125, u3: 0.75 };
+
+    expect(store.isUserInputValid).toBe(false);
+  });
+
   it("splits a JPY amount in whole yen", () => {
     const store = splitAmongThree(1000, "JPY");
 
