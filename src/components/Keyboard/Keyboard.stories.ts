@@ -17,6 +17,6 @@ const Template: StoryFn<typeof Keyboard> = (args) => ({
 
 export const Default = Template.bind({});
 Default.args = {
+  modelValue: "0",
   variant: "ghost",
-  modelValue: 0,
 };

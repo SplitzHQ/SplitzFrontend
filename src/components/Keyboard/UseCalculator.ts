@@ -1,216 +1,179 @@
-/* eslint-disable no-lonely-if */
 import { Big } from "big.js";
 import { computed, ref } from "vue";
 
-/** A digit key. */
+/** A single digit key on the calculator keypad. */
 export type CalculatorInput = 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9;
 
 /**
- * A number on the line: the digits as a whole number, true when the number has a dot, and the count of decimal places.
- * For example, "1.50" is `[150, true, 2]`. This form keeps the zeros and the dot that the user typed.
+ * A number currently on the expression line: its unscaled digits, whether a decimal point was typed, and the count
+ * of decimal digits. For example, "1.50" is `[Big(150), true, 2]`. Storing the raw entry preserves trailing zeros
+ * and a dangling decimal point while the user types.
  */
 export type PartialNumber = [Big, boolean, number];
 
-/** An operator key. */
+/** An arithmetic operator key. */
 export type Operator = "+" | "-" | "×" | "÷";
 
 type CalculatorStack = PartialNumber | Operator;
 
 /**
- * The state of the number keyboard: the line that the user types, and its value.
- * The value uses big.js, so 0.1 + 0.2 is 0.3. The value is calculated from left to right, and `expression` adds
- * parentheses to show this order. Only the first number can be negative, because only `initialize` can load one.
+ * Manages the expression line and evaluated total for the on-screen number keyboard.
+ *
+ * Uses `big.js` and exposes `result` as a plain decimal string so arithmetic stays exact (for example `0.1 + 0.2`
+ * gives `"0.3"`) and large values never lose precision or switch to scientific notation. Operations evaluate left to
+ * right, and `expression` inserts parentheses when needed to show that order.
  */
 export default function useCalculator() {
   const stack = ref<CalculatorStack[]>([]);
 
-  function input(input: CalculatorInput) {
-    if (stack.value.length === 0) {
-      stack.value.push([new Big(input), false, 0]);
-    } else {
-      const last = stack.value[stack.value.length - 1];
-      if (isOperator(last)) {
-        // if last is an operator, add a new number
-        stack.value.push([new Big(input), false, 0]);
-      } else {
-        // if last is a number, add the input to the number
-        const isNegative = last[0].lt(0);
-        last[0] = last[0].times(10);
-        if (isNegative) {
-          // if last is a negative number, subtract the input to maintain negative value
-          last[0] = last[0].minus(input);
-        } else {
-          // if last is a positive number, add the input
-          last[0] = last[0].plus(input);
-        }
-        if (last[1]) {
-          // if last is a decimal, increase the number of decimal places
-          last[2]++;
-        }
-      }
+  /** Appends a digit to the current number, or starts a new number if the line is empty or ends with an operator. */
+  function input(digit: CalculatorInput) {
+    const last = stack.value[stack.value.length - 1];
+    if (!last || isOperator(last)) {
+      stack.value.push([new Big(digit), false, 0]);
+      return;
+    }
+
+    const shifted = last[0].times(10);
+    // Negative numbers grow away from zero by subtracting the new digit.
+    last[0] = last[0].lt(0) ? shifted.minus(digit) : shifted.plus(digit);
+    if (last[1]) {
+      last[2]++;
     }
   }
 
-  function plus() {
-    if (stack.value.length === 0) return;
-    if (isOperator(stack.value[stack.value.length - 1])) stack.value.pop();
-    stack.value.push("+");
+  /** Pushes an operator, replacing the previous operator if two are pressed in a row. */
+  function pushOperator(operator: Operator) {
+    const last = stack.value[stack.value.length - 1];
+    if (last && isOperator(last)) {
+      stack.value.pop();
+    }
+    stack.value.push(operator);
   }
 
+  /** Handles the `+` key. Ignored on an empty line. */
+  function plus() {
+    if (stack.value.length === 0) return;
+    pushOperator("+");
+  }
+
+  /** Handles the `-` key. Starts `0 -` on an empty line so the user can enter a negative adjustment. */
   function minus() {
     if (stack.value.length === 0) {
-      // Start with negative zero to allow negative number input
       stack.value.push([Big(0), false, 0], "-");
       return;
     }
-    if (isOperator(stack.value[stack.value.length - 1])) stack.value.pop();
-    stack.value.push("-");
+    pushOperator("-");
   }
 
+  /** Handles the `×` key. Ignored on an empty line. */
   function times() {
     if (stack.value.length === 0) return;
-    if (isOperator(stack.value[stack.value.length - 1])) stack.value.pop();
-    stack.value.push("×");
+    pushOperator("×");
   }
 
+  /** Handles the `÷` key. Ignored on an empty line. */
   function div() {
     if (stack.value.length === 0) return;
-    if (isOperator(stack.value[stack.value.length - 1])) stack.value.pop();
-    stack.value.push("÷");
+    pushOperator("÷");
   }
 
+  /** Adds a decimal point to the current number, or starts `0.` after an empty line or operator. */
   function dot() {
-    if (stack.value.length === 0) {
+    const last = stack.value[stack.value.length - 1];
+    if (!last || isOperator(last)) {
       stack.value.push([Big(0), true, 0]);
-    } else {
-      const last = stack.value[stack.value.length - 1];
-      if (typeof last === "string") {
-        // if last is an operator, add a 0 before the dot
-        stack.value.push([Big(0), true, 0]);
-      } else {
-        if (!last[1]) {
-          // if last is not a decimal, add a dot
-          last[1] = true;
-        }
-      }
+      return;
+    }
+
+    if (!last[1]) {
+      last[1] = true;
     }
   }
 
+  /** Removes the last digit, decimal point, or operator from the line. */
   function backspace() {
-    if (stack.value.length > 0) {
-      const last = stack.value[stack.value.length - 1];
-      if (isOperator(last)) {
-        stack.value.pop();
-      } else {
-        // last is a number
-        if (last[1]) {
-          // last is a decimal
-          if (last[2] === 0) {
-            // if last is a decimal with no decimal places, remove the dot
-            last[1] = false;
-            return;
-          } else {
-            // if last is a decimal with decimal places, decrease the number of decimal places
-            last[2]--;
-          }
-        }
-        // remove the last digit
-        last[0] = last[0].div(10).round(0, 0);
-        if (last[0].eq(0) && !last[1]) {
-          // if last is 0, remove it
-          stack.value.pop();
-        }
-      }
+    const last = stack.value[stack.value.length - 1];
+    if (!last) return;
+
+    if (isOperator(last)) {
+      stack.value.pop();
+      return;
+    }
+
+    // Remove a trailing decimal point before removing integer digits.
+    if (last[1] && last[2] === 0) {
+      last[1] = false;
+      return;
+    }
+
+    if (last[1]) {
+      last[2]--;
+    }
+
+    last[0] = last[0].div(10).round(0, Big.roundDown);
+    if (last[0].eq(0) && !last[1]) {
+      stack.value.pop();
     }
   }
 
-  /** Replaces the line with one number. Zero, null and a value that is not finite give an empty line. */
-  function initialize(value: number | null) {
-    if (value === null || value === 0 || !Number.isFinite(value)) {
+  /** Replaces the line with a single decimal string. Empty, zero, null, or invalid values clear the line. */
+  function initialize(value: string | null) {
+    const trimmed = value?.trim();
+    if (!trimmed) {
       stack.value = [];
       return;
     }
 
-    const bigValue = new Big(value);
-    // toFixed always gives normal notation. toString gives "1e-7" for a very small value, and that has no dot.
-    const str = bigValue.toFixed();
-    const decimalIndex = str.indexOf(".");
+    let bigValue: Big;
+    try {
+      bigValue = new Big(trimmed);
+    } catch {
+      stack.value = [];
+      return;
+    }
+
+    if (bigValue.eq(0)) {
+      stack.value = [];
+      return;
+    }
+
+    // `toFixed()` avoids scientific notation like "1e-7", so searching for "." works for all magnitudes.
+    const formatted = bigValue.toFixed();
+    const decimalIndex = formatted.indexOf(".");
 
     if (decimalIndex === -1) {
-      // whole number
       stack.value = [[bigValue, false, 0]];
-    } else {
-      // decimal number
-      const decimalPlaces = str.length - decimalIndex - 1;
-      const multiplier = Big(10).pow(decimalPlaces);
-      // For negative decimals, we need to handle the conversion properly
-      const integerValue = bigValue.times(multiplier);
-      stack.value = [[integerValue, true, decimalPlaces]];
+      return;
     }
+
+    const decimalPlaces = formatted.length - decimalIndex - 1;
+    const scaledDigits = bigValue.times(Big(10).pow(decimalPlaces));
+    stack.value = [[scaledDigits, true, decimalPlaces]];
   }
 
-  const result = computed(() => {
-    let result = Big(0);
-    let operator: Operator | null = null;
-    let partialNumber: Big | null = null;
-    for (const item of stack.value) {
-      if (isOperator(item)) {
-        operator = item;
-      } else {
-        if (partialNumber === null) {
-          partialNumber = evaluatePartialNumber(item);
-        } else {
-          switch (operator) {
-            case "+":
-              partialNumber = partialNumber.plus(evaluatePartialNumber(item));
-              break;
-            case "-":
-              partialNumber = partialNumber.minus(evaluatePartialNumber(item));
-              break;
-            case "×":
-              partialNumber = partialNumber.times(evaluatePartialNumber(item));
-              break;
-            case "÷": {
-              // A zero divisor is often an unfinished number, for example the start of "0.5". big.js throws on it.
-              // Keep the value until the divisor is not zero, as with an operator that has no number after it.
-              const divisor = evaluatePartialNumber(item);
-              if (!divisor.eq(0)) partialNumber = partialNumber.div(divisor);
-              break;
-            }
-            case null:
-              break;
-          }
-        }
-      }
-    }
-    if (partialNumber !== null) {
-      result = partialNumber;
-    }
-    return result.toNumber();
-  });
+  /** Evaluated total as an exact plain decimal string. Returns `"0"` when the line is empty. */
+  const result = computed(() => evaluate(stack.value).toFixed());
 
+  /** Formatted tokens for the expression display, with parentheses added where left-to-right order differs from precedence. */
   const expression = computed(() => {
-    const expression: string[] = [];
+    const tokens: string[] = [];
     let lastOperator: Operator | null = null;
+
     for (const item of stack.value) {
       if (isOperator(item)) {
-        if (lastOperator !== null && (lastOperator === "+" || lastOperator === "-") && (item === "×" || item === "÷")) {
-          // add parentheses if the last operator is + or - and the current operator is × or ÷
-          expression.splice(0, 0, "(");
-          expression.push(")");
+        if (needsGrouping(lastOperator, item)) {
+          tokens.unshift("(");
+          tokens.push(")");
         }
-        expression.push(item);
+        tokens.push(item);
         lastOperator = item;
       } else {
-        let num = evaluatePartialNumber(item).toFixed(item[2], 1);
-        if (item[1] && item[2] === 0) {
-          // if the number is a decimal with no decimal places, add a dot
-          num += ".";
-        }
-        expression.push(num);
+        tokens.push(formatPartialNumber(item));
       }
     }
-    return expression;
+
+    return tokens;
   });
 
   return {
@@ -227,10 +190,61 @@ export default function useCalculator() {
   };
 }
 
-function isOperator(input: CalculatorStack): input is Operator {
-  return input === "+" || input === "-" || input === "×" || input === "÷";
+/** Evaluates the stack strictly from left to right. Returns 0 for an empty stack. */
+function evaluate(stack: CalculatorStack[]): Big {
+  let total: Big | null = null;
+  let pendingOperator: Operator | null = null;
+
+  for (const item of stack) {
+    if (isOperator(item)) {
+      pendingOperator = item;
+      continue;
+    }
+
+    const operand = evaluatePartialNumber(item);
+    if (total === null) {
+      total = operand;
+    } else if (pendingOperator !== null) {
+      total = applyOperator(total, pendingOperator, operand);
+    }
+  }
+
+  return total ?? Big(0);
 }
 
-function evaluatePartialNumber(num: PartialNumber) {
-  return num[0].div(Big(10).pow(num[2]));
+/** Applies one binary operator to the running total. Division by zero keeps the previous total. */
+function applyOperator(left: Big, operator: Operator, right: Big): Big {
+  switch (operator) {
+    case "+":
+      return left.plus(right);
+    case "-":
+      return left.minus(right);
+    case "×":
+      return left.times(right);
+    case "÷":
+      // A zero divisor is often an unfinished entry like the start of "0.5", and big.js throws on division by zero.
+      return right.eq(0) ? left : left.div(right);
+  }
+}
+
+/** Formats a partial number while keeping typed trailing zeros and a trailing decimal point. */
+function formatPartialNumber(entry: PartialNumber): string {
+  const [, hasDot, decimals] = entry;
+  const formatted = evaluatePartialNumber(entry).toFixed(decimals, Big.roundHalfUp);
+  return hasDot && decimals === 0 ? `${formatted}.` : formatted;
+}
+
+/** Returns true when a higher-precedence operator follows `+` or `-`, requiring parentheses for left-to-right display. */
+function needsGrouping(previous: Operator | null, current: Operator): boolean {
+  return (previous === "+" || previous === "-") && (current === "×" || current === "÷");
+}
+
+/** Type guard for operator tokens in the calculator stack. */
+function isOperator(item: CalculatorStack): item is Operator {
+  return item === "+" || item === "-" || item === "×" || item === "÷";
+}
+
+/** Converts a partial number tuple into its exact `Big` value. */
+function evaluatePartialNumber([digits, , decimals]: PartialNumber): Big {
+  return digits.div(Big(10).pow(decimals));
 }

@@ -8,18 +8,20 @@ import SButton from "@/components/SButton/SButton.vue";
 import useCalculator, { type CalculatorInput, type Operator } from "./UseCalculator";
 
 /**
- * The on-screen number keyboard, with a calculator line above the keys. See `keyboard.usage.ts` for when to use it.
- * The value is in `v-model`. The caller shows the value, because the keyboard shows only the line that the user types.
+ * On-screen number keyboard with a calculator expression line above the keys. See `keyboard.usage.ts` for usage rules.
+ * The evaluated total is exposed via `v-model` as a plain decimal string; the caller formats, rounds, and clamps it.
  */
 export interface KeyboardProps {
   /**
-   * The frame around the keys. `primary` has a top line and a fill, for a keyboard that sits above other content.
-   * `ghost` has no fill, for a keyboard that is part of the page. The keys are the same in both.
+   * Frame style around the keypad. `primary` adds a top border and fill for a docked sheet keyboard.
+   * `ghost` leaves the background transparent for an inline page keyboard.
    */
   variant: "ghost" | "primary";
 }
 
-const model = defineModel<number | null>();
+type KeyboardKey = CalculatorInput | Operator | "." | "backspace";
+
+const model = defineModel<string>();
 defineProps<KeyboardProps>();
 
 const { $t } = useFluent();
@@ -27,7 +29,7 @@ const calculator = useCalculator();
 
 calculator.initialize(model.value ?? null);
 
-// Load a value that comes from outside. The check skips the value that the keyboard itself just wrote.
+// Sync external model updates into the calculator while ignoring values written by the keyboard itself.
 watch(
   () => model.value,
   (newValue) => {
@@ -39,9 +41,9 @@ watch(
 
 const expression = computed(() => calculator.expression.value.join(" "));
 
-/** Runs one key press and writes the new value to the model. */
-const input = (value: CalculatorInput | Operator | "." | "backspace") => {
-  switch (value) {
+/** Handles one key press and writes the updated decimal string to `v-model`. */
+function input(key: KeyboardKey) {
+  switch (key) {
     case "backspace":
       calculator.backspace();
       break;
@@ -61,11 +63,11 @@ const input = (value: CalculatorInput | Operator | "." | "backspace") => {
       calculator.div();
       break;
     default:
-      calculator.input(value);
+      calculator.input(key);
   }
 
   model.value = calculator.result.value;
-};
+}
 </script>
 
 <template>
@@ -75,7 +77,7 @@ const input = (value: CalculatorInput | Operator | "." | "backspace") => {
       variant === 'primary' ? 'border-base-border-tertiary bg-base-bg-secondary' : 'border-transparent',
     ]"
   >
-    <!-- A screen reader reads the line after each key press. The value itself is on the screen of the caller. -->
+    <!-- Screen readers announce the expression line after each key press; the caller displays the formatted total. -->
     <div
       class="flex h-7 items-center justify-center text-lg font-normal text-base-text-brand"
       aria-live="polite"

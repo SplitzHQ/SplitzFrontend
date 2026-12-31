@@ -4,7 +4,7 @@ import { useResizeObserver } from "@vueuse/core";
 import { useFluent } from "fluent-vue";
 import { computed, ref, useId, useTemplateRef, watch } from "vue";
 
-import { MOTION_EASING, motionMs } from "@/libs/motion";
+import { shakeElement } from "@/libs/motion";
 
 /** A text field with an optional label and hint. See `text-input.usage.ts` for when to use it. */
 export interface TextInputProps {
@@ -114,19 +114,11 @@ const messageEnterClass = computed(() =>
   ["transition-[opacity,translate] duration-state ease-enter", hint ? "delay-(--motion-duration-exit)" : ""].join(" ")
 );
 
-/** The offsets of the shake in pixels. Each move is smaller than the last, so the field stops softly. */
-const SHAKE_OFFSETS = [0, -3, 2, -1, 0];
-
-// A new error shakes the field one time. A change from one error to another error does not. Reduced motion makes the time 0.
+// Shake the field once when a new error appears. Changing from one error message to another does not shake again.
 watch(
   () => error,
   (next, previous) => {
-    const duration = motionMs("container");
-    if (!next || previous || duration === 0) return;
-    fieldEl.value?.animate?.(
-      SHAKE_OFFSETS.map((offset) => ({ translate: `${offset}px 0` })),
-      { duration, easing: MOTION_EASING.standard }
-    );
+    if (next && !previous) shakeElement(fieldEl.value);
   }
 );
 </script>

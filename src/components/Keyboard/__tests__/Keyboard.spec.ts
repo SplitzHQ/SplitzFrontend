@@ -7,11 +7,11 @@ import Keyboard from "../Keyboard.vue";
 vi.mock("fluent-vue", () => ({ useFluent: () => ({ $t: (id: string) => id }) }));
 
 /** Mounts a keyboard that writes the model back, as a parent with `v-model` does. */
-function mountKeyboard(modelValue: number | null = 0, variant: "ghost" | "primary" = "ghost") {
+function mountKeyboard(modelValue = "0", variant: "ghost" | "primary" = "ghost") {
   const wrapper = mount(Keyboard, {
     props: {
       modelValue,
-      "onUpdate:modelValue": (value: number | null | undefined) => wrapper.setProps({ modelValue: value }),
+      "onUpdate:modelValue": (value: string | undefined) => wrapper.setProps({ modelValue: value }),
       variant,
     },
   });
@@ -78,14 +78,14 @@ describe("Keyboard", () => {
     expect(expression.attributes("aria-atomic")).toBe("true");
   });
 
-  it("writes the value to the model after each key press", async () => {
+  it("writes the value as a string to the model after each key press", async () => {
     const wrapper = mountKeyboard();
 
     await key(wrapper, "1").trigger("click");
     await key(wrapper, "keyboard-decimal").trigger("click");
     await key(wrapper, "5").trigger("click");
 
-    expect(wrapper.props("modelValue")).toBe(1.5);
+    expect(wrapper.props("modelValue")).toBe("1.5");
     expect(line(wrapper)).toBe("1.5");
   });
 
@@ -95,31 +95,31 @@ describe("Keyboard", () => {
     await key(wrapper, "2").trigger("click");
     await key(wrapper, "keyboard-plus").trigger("click");
     await key(wrapper, "3").trigger("click");
-    expect(wrapper.props("modelValue")).toBe(5);
+    expect(wrapper.props("modelValue")).toBe("5");
 
     await key(wrapper, "keyboard-backspace").trigger("click");
     expect(line(wrapper)).toBe("2 +");
-    expect(wrapper.props("modelValue")).toBe(2);
+    expect(wrapper.props("modelValue")).toBe("2");
   });
 
   it("does not fail on a division by zero", async () => {
-    const wrapper = mountKeyboard(8);
+    const wrapper = mountKeyboard("8");
 
     await key(wrapper, "keyboard-divide").trigger("click");
     await key(wrapper, "0").trigger("click");
 
     expect(line(wrapper)).toBe("8 ÷ 0");
-    expect(wrapper.props("modelValue")).toBe(8);
+    expect(wrapper.props("modelValue")).toBe("8");
   });
 
   it("shows the starting value at the first render", () => {
-    expect(line(mountKeyboard(12.5))).toBe("12.5");
+    expect(line(mountKeyboard("12.5"))).toBe("12.5");
   });
 
   it("loads a value that comes from outside", async () => {
-    const wrapper = mountKeyboard(5);
+    const wrapper = mountKeyboard("5");
 
-    await wrapper.setProps({ modelValue: 7 });
+    await wrapper.setProps({ modelValue: "7" });
     await nextTick();
 
     expect(line(wrapper)).toBe("7");
@@ -136,7 +136,7 @@ describe("Keyboard", () => {
   });
 
   it.each(["ghost", "primary"] as const)("accepts digit input with the %s variant", async (variant) => {
-    const wrapper = mountKeyboard(0, variant);
+    const wrapper = mountKeyboard("0", variant);
 
     await key(wrapper, "2").trigger("click");
 

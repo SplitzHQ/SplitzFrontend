@@ -61,6 +61,10 @@ export const LAYOUT_RULES: UsageRule[] = [
     title: "One keyboard, several values",
   },
   {
+    rule: "Apply decimal and magnitude limits in the caller rather than inside Keyboard. Bind `v-model` to a local string ref so expressions run freely, then clamp and round with `clampAmount` before writing to the store.",
+    title: "Limits belong in the caller",
+  },
+  {
     rule: "Do not change the keys. `button.usage.ts` says that a number key is an xl ghost button that does not fill an action area. The height is 52px.",
     title: "Keys",
   },
@@ -73,7 +77,7 @@ export const BEHAVIOR_RULES: UsageRule[] = [
     title: "Order",
   },
   {
-    rule: "The math uses big.js, so `0.1 + 0.2` is `0.3`. The value in `v-model` is a JavaScript number. A division that does not end has the precision of a number. The caller rounds the value, as `saveTransaction` does.",
+    rule: 'The math uses big.js, so `0.1 + 0.2` is `"0.3"`. The value in `v-model` is a plain decimal string that never uses scientific notation. The caller rounds and clamps it when storing, using `clampAmount`.',
     title: "Exact math",
   },
   {
@@ -119,8 +123,6 @@ export const ACCESSIBILITY_NOTES: AccessibilityNote[] = [
  * Remove a question when the user decides it, and write the decision into the rules above.
  */
 export const OPEN_QUESTIONS = [
-  "How long can the input be? Now it has no limit. Twenty digits show on the line, but the value is the nearest JavaScript number. A value above about 1e21 saves as `1e+21`, because `saveTransaction` uses `toFixed`.",
-  "How many decimal places can the user type? Now it has no limit, for every currency. `saveTransaction` always saves two places, so `1.239` saves as `1.24`, and JPY also gets two places. See the same card.",
   "What does the line show for `5 ÷ 0`? Now the value stays 5, and the line stays `5 ÷ 0` with no message. The correct result is not an error while the user types `0.5`, but it can look wrong if the user stops at zero.",
   "Which decimal mark does the key show? The key and the line always show a dot. The amount uses the locale of the browser, so a German browser shows `1,50` above a key with a dot. English and Simplified Chinese both use a dot, so the two app languages are correct.",
   "Does a desktop user type with a physical keyboard? Now the keys react only to a press.",

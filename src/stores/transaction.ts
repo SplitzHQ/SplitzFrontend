@@ -1,4 +1,5 @@
 import { useQueryCache } from "@pinia/colada";
+import { Big } from "big.js";
 import { defineStore } from "pinia";
 import { computed, ref } from "vue";
 
@@ -6,25 +7,42 @@ import {
   TransactionApi,
   type ReceiptDto,
   type SplitzUserReducedDto,
-  type TransactionDraftInputDto,
-  type TransactionInputDto,
   type TransactionBalanceInputDto,
+  type TransactionDraftInputDto,
   type TransactionDto,
+  type TransactionInputDto,
 } from "@/backend";
 import config from "@/backend/config";
 import { resolveAssetUrl } from "@/libs/asset-url";
 import { getCategory } from "@/libs/categories";
+import { currencyFractionDigits } from "@/libs/format-currency";
 import type { SplitMethod } from "@/types/split-method";
 
-const ROUNDING_TOLERANCE = 0.01;
-const FLOAT_COMPARE_TOLERANCE = 0.001;
+/** Allowed rounding error when checking that split percentages total 100%. */
+const PERCENTAGE_TOLERANCE = 0.01;
 
-const floor = (value: number) => {
-  return Math.floor(value / ROUNDING_TOLERANCE) * ROUNDING_TOLERANCE;
-};
-const round = (value: number) => {
-  return Math.round(value / ROUNDING_TOLERANCE) * ROUNDING_TOLERANCE;
-};
+/** Sums member amounts without converting decimal shares back to numbers. */
+function sumAmounts(amounts: Record<string, Big>): Big {
+  return Object.values(amounts).reduce((sum, amount) => sum.plus(amount), new Big(0));
+}
+
+/** Assigns whole currency units in member order, spreading larger differences across all members. */
+function distributeRemainder(amounts: Record<string, Big>, memberIds: string[], total: Big, decimals: number): void {
+  let remaining = total.minus(sumAmounts(amounts));
+  if (remaining.eq(0)) return;
+
+  const unit = new Big(10).pow(-decimals);
+  const average = remaining.div(memberIds.length).round(decimals, Big.roundHalfUp);
+  const step = average.eq(0) ? (remaining.lt(0) ? unit.neg() : unit) : average;
+
+  for (const memberId of memberIds) {
+    const last = memberId === memberIds[memberIds.length - 1] || remaining.abs().lte(step.abs());
+    const change = last ? remaining : step;
+    amounts[memberId] = amounts[memberId].plus(change);
+    if (last) break;
+    remaining = remaining.minus(change);
+  }
+}
 
 export const useTransactionStore = defineStore("transaction", () => {
   const queryCache = useQueryCache();
@@ -40,8 +58,8 @@ export const useTransactionStore = defineStore("transaction", () => {
   const receiptId = ref<string | undefined>(undefined);
 
   /**
-   * Prefill the draft from a recognized receipt. Only fields the model filled are copied,
-   * so a partial result never clears what the user already typed.
+   * Prefills the draft from a recognized receipt. Copies only populated fields so a partial recognition result
+   * keeps anything the user already typed.
    */
   const applyReceiptRecognition = (recognition: ReceiptDto) => {
     receiptId.value = recognition.receiptId;
@@ -71,20 +89,30 @@ export const useTransactionStore = defineStore("transaction", () => {
     }
   };
 
+  /**
+   * Decimal places for the draft's currency (0 for JPY, 2 for USD, 3 for KWD).
+   * Shared by the keyboard, split rounding, and save payload so all three round consistently.
+   */
+  const amountDecimals = computed(() => currencyFractionDigits(transaction.value.currency ?? "USD"));
+  const draftTotal = computed(() => {
+    const amount = transaction.value.amount ?? 0;
+    return new Big(Number.isFinite(amount) ? amount : 0);
+  });
+
   const members = ref<SplitzUserReducedDto[]>([]);
   const paidBy = ref<string>();
   const includedMembersId = ref<string[]>([]);
-  const sortedIncludedMembersId = computed(() => {
-    return [...includedMembersId.value].sort();
-  });
-  const excludedMembersId = computed(() => {
-    return members.value.map((member) => member.id).filter((id) => !includedMembersId.value.includes(id));
-  });
+  const sortedIncludedMembersId = computed(() => [...includedMembersId.value].sort());
+  const excludedMembersId = computed(() =>
+    members.value.map((member) => member.id).filter((id) => !includedMembersId.value.includes(id))
+  );
+
   const addToIncludedMembers = (memberId: string) => {
     if (!includedMembersId.value.includes(memberId)) {
       includedMembersId.value.push(memberId);
     }
   };
+
   const removeFromIncludedMembers = (memberId: string) => {
     const index = includedMembersId.value.indexOf(memberId);
     if (index !== -1) {
@@ -97,158 +125,103 @@ export const useTransactionStore = defineStore("transaction", () => {
   const splitBySharesDetails = ref<Record<string, number | undefined>>({});
   const splitByAdjustmentDetails = ref<Record<string, number | undefined>>({});
   const splitByCustomDetails = ref<Record<string, number | undefined>>({});
-  const finalSplitAmount = computed(() => {
-    const totalAmount = transaction.value.amount ?? 0;
+
+  /** Amount left to split equally after reserving each member's adjustment. */
+  const unadjustedTotal = computed(() =>
+    sortedIncludedMembersId.value.reduce(
+      (sum, id) => sum.minus(splitByAdjustmentDetails.value[id] ?? 0),
+      draftTotal.value
+    )
+  );
+
+  /** Preserves custom amounts and distributes rounding remainders only for calculated shares. */
+  const decimalSplitAmount = computed(() => {
+    const amounts: Record<string, Big> = {};
     const memberIds = sortedIncludedMembersId.value;
-    if (memberIds.length === 0) return {};
+    if (memberIds.length === 0) return amounts;
 
-    const result: Record<string, number> = {};
-
+    const total = draftTotal.value;
+    const decimals = amountDecimals.value;
     switch (splitMethod.value) {
-      case "equally": {
-        const baseAmount = floor(totalAmount / memberIds.length);
-        memberIds.forEach((memberId) => {
-          result[memberId] = baseAmount;
-        });
+      case "equally":
+      case "adjustment": {
+        const adjusted = splitMethod.value === "adjustment";
+        const base = (adjusted ? unadjustedTotal.value : total).div(memberIds.length).round(decimals, Big.roundDown);
+        for (const id of memberIds) {
+          amounts[id] = adjusted ? base.plus(splitByAdjustmentDetails.value[id] ?? 0) : base;
+        }
         break;
       }
       case "percentage": {
-        memberIds.forEach((memberId) => {
-          const defaultPercentage = 100 / memberIds.length;
-          const percentage = splitByPercentageDetails.value[memberId] ?? defaultPercentage;
-          result[memberId] = floor((percentage / 100) * totalAmount);
-        });
+        for (const id of memberIds) {
+          const percentage = splitByPercentageDetails.value[id];
+          const share = percentage === undefined ? total.div(memberIds.length) : total.times(percentage).div(100);
+          amounts[id] = share.round(decimals, Big.roundDown);
+        }
         break;
       }
       case "shares": {
-        const totalShares = memberIds.reduce((sum, memberId) => {
-          return sum + (splitBySharesDetails.value[memberId] ?? 1);
-        }, 0);
-        memberIds.forEach((memberId) => {
-          const shares = splitBySharesDetails.value[memberId] ?? 1;
-          result[memberId] = floor((shares / totalShares) * totalAmount);
-        });
-        break;
-      }
-      case "adjustment": {
-        const totalAdjustment = memberIds.reduce((sum, memberId) => {
-          return sum + (splitByAdjustmentDetails.value[memberId] ?? 0);
-        }, 0);
-        const baseAmount = floor((totalAmount - totalAdjustment) / memberIds.length);
-        memberIds.forEach((memberId) => {
-          result[memberId] = baseAmount + (splitByAdjustmentDetails.value[memberId] ?? 0);
-        });
+        const weights = splitBySharesDetails.value;
+        const totalWeight = memberIds.reduce((sum, id) => sum.plus(weights[id] ?? 1), new Big(0));
+        if (totalWeight.lte(0)) return amounts;
+        for (const id of memberIds) {
+          amounts[id] = total
+            .times(weights[id] ?? 1)
+            .div(totalWeight)
+            .round(decimals, Big.roundDown);
+        }
         break;
       }
       case "custom": {
-        memberIds.forEach((memberId) => {
-          result[memberId] = splitByCustomDetails.value[memberId] ?? 0;
-        });
-        break;
-      }
-    }
-
-    // Handle rounding discrepancies by distributing remainder
-    const currentTotal = Object.values(result).reduce((sum, amount) => sum + amount, 0);
-    const remainder = totalAmount - currentTotal;
-
-    if (Math.abs(remainder) > FLOAT_COMPARE_TOLERANCE) {
-      // calculate the amount to distribute, assume equal distribution with a minimum of ROUNDING_TOLERANCE
-      // to avoid too small amounts that cannot be distributed
-      const remainderPerMember =
-        Math.sign(remainder) * Math.max(Math.abs(round(remainder / memberIds.length)), ROUNDING_TOLERANCE);
-      let distributedRemainder = 0;
-
-      // Distribute the remainder to members, starting with the first member
-      // end early if the remainder is all distributed
-      for (let i = 0; i < memberIds.length && remainder - distributedRemainder > FLOAT_COMPARE_TOLERANCE; i++) {
-        const memberId = memberIds[i];
-        if (i === memberIds.length - 1) {
-          // Give the last member any remaining amount to ensure exact total
-          result[memberId] = round(result[memberId] + remainder - distributedRemainder);
-        } else {
-          result[memberId] = result[memberId] + remainderPerMember;
-          distributedRemainder += remainderPerMember;
+        for (const id of memberIds) {
+          amounts[id] = new Big(splitByCustomDetails.value[id] ?? 0);
         }
+        return amounts;
       }
     }
 
-    return result;
+    distributeRemainder(amounts, memberIds, total, decimals);
+    return amounts;
   });
-  // check if the user input splitDetails is valid
-  // for percentage, shares, adjustment, and custom splits
-  // also handle rounding issues and ensure final split amounts are positive and sum correctly
+
+  /**
+   * Converts the final split amounts as plain numbers for display purposes.
+   * The display layer needs numeric shares for locale formatting. */
+  const finalSplitAmount = computed(() =>
+    Object.fromEntries(Object.entries(decimalSplitAmount.value).map(([id, share]) => [id, share.toNumber()]))
+  );
+
+  /** Checks that the amount, included members, final shares, and method-specific inputs are all valid. */
   const isUserInputValid = computed(() => {
-    const totalAmount = transaction.value.amount ?? 0;
-
-    // Check if transaction amount is positive
-    if (totalAmount <= 0) {
-      return false;
-    }
-
-    // Check if there are included members
-    if (sortedIncludedMembersId.value.length === 0) {
-      return false;
-    }
-
-    // Get the final split amounts to validate
-    const splitAmounts = finalSplitAmount.value;
+    const total = draftTotal.value;
     const memberIds = sortedIncludedMembersId.value;
+    if (total.lte(0) || memberIds.length === 0) return false;
 
-    // Check if all split amounts are positive
-    const allAmountsPositive = memberIds.every((memberId) => {
-      const amount = splitAmounts[memberId] ?? 0;
-      return amount > 0;
-    });
-
-    if (!allAmountsPositive) {
+    const amounts = decimalSplitAmount.value;
+    // Reject fractions that would change when the balances are formatted for the API.
+    if (!memberIds.every((id) => amounts[id]?.gt(0) && amounts[id].eq(amounts[id].round(amountDecimals.value))))
       return false;
-    }
+    if (!sumAmounts(amounts).eq(total)) return false;
 
-    // Check if the sum of split amounts equals the transaction amount (within tolerance)
-    const totalSplitAmount = memberIds.reduce((sum, memberId) => {
-      return sum + (splitAmounts[memberId] ?? 0);
-    }, 0);
-
-    const sumIsCorrect = Math.abs(totalSplitAmount - totalAmount) < ROUNDING_TOLERANCE;
-
-    if (!sumIsCorrect) {
-      return false;
-    }
-
-    // Additional validation based on split method
     switch (splitMethod.value) {
-      case "equally": {
-        return true; // Already validated above
-      }
+      case "custom":
+      case "equally":
+        return true;
       case "percentage": {
-        const totalPercentage = sortedIncludedMembersId.value.reduce((sum, memberId) => {
-          const defaultPercentage = 100 / sortedIncludedMembersId.value.length;
-          return sum + (splitByPercentageDetails.value[memberId] ?? defaultPercentage);
-        }, 0);
-        // Allow for small rounding errors (within ROUNDING_TOLERANCE%)
-        return Math.abs(totalPercentage - 100) < ROUNDING_TOLERANCE;
+        const defaultPercentage = new Big(100).div(memberIds.length);
+        const totalPercentage = memberIds.reduce(
+          (sum, id) => sum.plus(splitByPercentageDetails.value[id] ?? defaultPercentage),
+          new Big(0)
+        );
+        return totalPercentage.minus(100).abs().lt(PERCENTAGE_TOLERANCE);
       }
-      case "shares": {
-        // All shares must be positive integers
-        return sortedIncludedMembersId.value.every((memberId) => {
+      case "shares":
+        return memberIds.every((memberId) => {
           const shares = splitBySharesDetails.value[memberId] ?? 1;
           return shares > 0 && Number.isInteger(shares);
         });
-      }
-      case "adjustment": {
-        const totalAdjustment = sortedIncludedMembersId.value.reduce((sum, memberId) => {
-          return sum + (splitByAdjustmentDetails.value[memberId] ?? 0);
-        }, 0);
-        // Total adjustments shouldn't exceed the transaction amount
-        // and the remaining amount should be positive
-        const remainingAmount = totalAmount - totalAdjustment;
-        return remainingAmount >= ROUNDING_TOLERANCE; // Allow for small amounts
-      }
-      case "custom": {
-        // custom split method - already validated that amounts are positive and sum correctly
-        return true;
-      }
+      case "adjustment":
+        return unadjustedTotal.value.gte(new Big(10).pow(-amountDecimals.value));
     }
   });
 
@@ -258,14 +231,14 @@ export const useTransactionStore = defineStore("transaction", () => {
       splitBySharesDetails.value[memberId] -= 1;
     }
   };
+
   const increaseSplitByShares = (memberId: string) => {
     splitBySharesDetails.value[memberId] ??= 1;
     splitBySharesDetails.value[memberId] += 1;
   };
 
-  // Method to save or update transaction to the database
+  /** Saves a new transaction or updates the existing one, then invalidates related group queries. */
   const saveTransaction = async (): Promise<TransactionDto> => {
-    // Validate that we have the required data
     if (!transaction.value.amount || transaction.value.amount <= 0) {
       throw new Error("Transaction amount must be greater than 0");
     }
@@ -279,52 +252,47 @@ export const useTransactionStore = defineStore("transaction", () => {
       throw new Error("Split details are not valid");
     }
 
-    // Require groupId if not already set in transaction
     const groupId = transaction.value.groupId;
     if (!groupId) {
       throw new Error("Group ID must be specified");
     }
 
-    // Provide a default name if transaction name is missing
+    const decimals = amountDecimals.value;
+    const totalAmount = draftTotal.value;
+    const currency = transaction.value.currency ?? "USD";
+
     if (!transaction.value.name || transaction.value.name.trim() === "") {
-      const amount = transaction.value.amount ?? 0;
-      const currency = transaction.value.currency ?? "USD";
-      transaction.value.name = `Expense - ${currency} ${amount.toFixed(2)}`;
+      transaction.value.name = `Expense - ${currency} ${totalAmount.toFixed(decimals)}`;
     }
 
-    // Create the API instance with configuration
     const api = new TransactionApi(config);
 
-    // Build the balance data from the final split amounts.
-    // Positive balance = creditor (paid more than share), negative = debtor (owes money).
+    // Positive balance means the member paid more than their share; negative means they owe money.
     const payerId = paidBy.value;
-    const totalAmount = transaction.value.amount;
-    const balances: TransactionBalanceInputDto[] = Object.entries(finalSplitAmount.value).map(([userId, balance]) => {
-      return {
-        balance: ((payerId === userId ? totalAmount : 0) - balance).toFixed(2),
-        transactionId: transactionId.value,
-        userId,
-      };
-    });
-    // Include the payer when they paid for others without taking a split share.
-    if (!(payerId in finalSplitAmount.value)) {
+    const balances: TransactionBalanceInputDto[] = Object.entries(decimalSplitAmount.value).map(([userId, share]) => ({
+      balance: (payerId === userId ? totalAmount.minus(share) : share.neg()).toFixed(decimals),
+      transactionId: transactionId.value,
+      userId,
+    }));
+
+    // Include the payer when they covered the expense without taking a share of the split.
+    if (!(payerId in decimalSplitAmount.value)) {
       balances.push({
-        balance: totalAmount.toFixed(2),
+        balance: totalAmount.toFixed(decimals),
         transactionId: transactionId.value,
         userId: payerId,
       });
     }
 
-    // prefill datetime; a date read from a receipt is kept
+    // Prefill timestamps while preserving dates read from a receipt.
     transaction.value.createTime ??= new Date();
     transaction.value.transactionTime ??= new Date();
 
-    // Construct the TransactionInputDto using data from the transaction store
     const transactionInput: TransactionInputDto = {
-      amount: transaction.value.amount.toFixed(2),
+      amount: totalAmount.toFixed(decimals),
       balances,
-      createTime: transaction.value.createTime ?? new Date(),
-      currency: transaction.value.currency ?? "USD",
+      createTime: transaction.value.createTime,
+      currency,
       geoCoordinate: transaction.value.geoCoordinate,
       groupId,
       icon: transaction.value.icon ?? "default",
@@ -332,31 +300,26 @@ export const useTransactionStore = defineStore("transaction", () => {
       receiptId: receiptId.value,
       tags: transaction.value.tags ?? [],
       transactionId: transactionId.value,
-      transactionTime: transaction.value.transactionTime ?? new Date(),
+      transactionTime: transaction.value.transactionTime,
     };
 
     let result: TransactionDto;
-    // If transactionId exists, update the transaction, otherwise create a new one
     if (transactionId.value) {
       await api.updateTransaction({
         transactionId: transactionId.value,
         transactionInputDto: transactionInput,
       });
-      // For update, we need to get the updated transaction since updateTransaction returns void
+      // `updateTransaction` returns void, so fetch the updated record afterward.
       result = await api.getTransaction({ id: transactionId.value });
     } else {
-      // Create new transaction
       result = await api.addTransaction({
         transactionInputDto: transactionInput,
       });
       transactionId.value = result.transactionId;
     }
 
-    // Invalidate relevant queries to ensure UI updates with the latest data
-    if (groupId) {
-      await queryCache.invalidateQueries({ key: ["getGroupTransactions", groupId] });
-      await queryCache.invalidateQueries({ key: ["getGroup", groupId] });
-    }
+    await queryCache.invalidateQueries({ key: ["getGroupTransactions", groupId] });
+    await queryCache.invalidateQueries({ key: ["getGroup", groupId] });
     await queryCache.invalidateQueries({ key: ["getGroups"] });
 
     return result;
@@ -370,9 +333,8 @@ export const useTransactionStore = defineStore("transaction", () => {
     if (!transactionId.value) {
       throw new Error("Transaction ID is required to upload receipt, cannot find transaction ID after saving.");
     }
-    // Create the API instance with configuration
-    const api = new TransactionApi(config);
 
+    const api = new TransactionApi(config);
     await api.uploadTransactionReceipt({
       file,
       id: transactionId.value,
@@ -400,6 +362,7 @@ export const useTransactionStore = defineStore("transaction", () => {
 
   return {
     addToIncludedMembers,
+    amountDecimals,
     applyReceiptRecognition,
     decreaseSplitByShares,
     excludedMembersId,

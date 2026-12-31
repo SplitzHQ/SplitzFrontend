@@ -60,6 +60,24 @@ export function easingPoints(easing: MotionEasing): [number, number, number, num
   return [x1, y1, x2, y2];
 }
 
+/** Horizontal offsets in pixels for a quick rejection shake, tapering back to rest. */
+const SHAKE_OFFSETS = [0, -3, 2, -1, 0];
+
+/**
+ * Shakes an element horizontally once to signal rejected input.
+ * Used by TextInput when a new validation error appears.
+ * Skips the animation when reduced motion sets the duration to 0.
+ */
+export function shakeElement(element: Element | null | undefined): void {
+  const duration = motionMs("container");
+  if (!element || duration === 0) return;
+  // Optional call because jsdom does not implement Element.prototype.animate.
+  element.animate?.(
+    SHAKE_OFFSETS.map((offset) => ({ translate: `${offset}px 0` })),
+    { duration, easing: MOTION_EASING.standard }
+  );
+}
+
 /** Returns the scroll behavior for `scrollTo` and `scrollIntoView`: smooth unless motion is reduced. */
 export function scrollBehavior(): ScrollBehavior {
   return prefersReducedMotion() ? "auto" : "smooth";

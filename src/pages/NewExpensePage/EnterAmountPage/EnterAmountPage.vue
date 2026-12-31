@@ -3,7 +3,7 @@ import NumberFlow, { type Format } from "@number-flow/vue";
 import { PhArrowUpRight, PhCurrencyDollar, PhScan } from "@phosphor-icons/vue";
 import { useFluent } from "fluent-vue";
 import { storeToRefs } from "pinia";
-import { computed, ref } from "vue";
+import { computed, ref, watch } from "vue";
 import { toast } from "vue-sonner";
 
 import type { ReceiptDto } from "@/backend";
@@ -12,6 +12,7 @@ import Keyboard from "@/components/Keyboard/Keyboard.vue";
 import Layout from "@/components/Layout/Layout.vue";
 import SButton from "@/components/SButton/SButton.vue";
 import SLinkButton from "@/components/SButton/SLinkButton.vue";
+import { clampAmount } from "@/libs/amount-limit";
 import { useTransactionStore } from "@/stores/transaction";
 
 import ScanReceiptSheet from "./ScanReceiptSheet.vue";
@@ -21,6 +22,26 @@ const transactionStore = useTransactionStore();
 const { transaction, previewPhotoBase64, receiptId } = storeToRefs(transactionStore);
 
 const showScanSheet = ref(false);
+/** Raw string from Keyboard so expressions run freely while the stored amount stays rounded and clamped. */
+const keyboardInput = ref(String(transaction.value.amount ?? 0));
+
+watch([keyboardInput, () => transactionStore.amountDecimals], ([raw, maxDecimals]) => {
+  transaction.value.amount = clampAmount(raw, { maxDecimals });
+});
+
+// Sync external amount changes (such as receipt scanning) back into the keyboard without interrupting active typing.
+watch(
+  () => transaction.value.amount,
+  (nextAmount) => {
+    const clampedFromKeyboard = clampAmount(keyboardInput.value, {
+      maxDecimals: transactionStore.amountDecimals,
+    });
+    if ((nextAmount ?? 0) !== clampedFromKeyboard) {
+      // only update the keyboard input if the new amount differs from what the keyboard currently represents
+      keyboardInput.value = String(nextAmount ?? 0);
+    }
+  }
+);
 
 // format amount as currency
 const formatOptions = computed((): Format => ({
@@ -75,22 +96,22 @@ function applyReceiptToTxn(recognition: ReceiptDto) {
           <Transition name="receipt-hint">
             <div
               v-if="receiptId"
-              class="flex items-center gap-2 rounded-full bg-util-alpha-black-5 py-1 pr-3 pl-1"
+              class="flex items-center gap-2 rounded-full bg-base-bg-subtle py-1 pr-3 pl-1"
               data-test="scan-applied"
             >
               <img
                 v-if="previewPhotoBase64"
                 :src="previewPhotoBase64"
                 alt=""
-                class="size-7 rounded-full border border-base-border-primary object-cover"
+                class="size-7 rounded-full border border-base-border-default object-cover"
               />
-              <span class="text-xs text-base-text-tertiary">
+              <span class="text-xs text-base-text-secondary">
                 {{ $t("new-expense-scan-from-receipt", { name: transaction.name ?? "" }) }}
               </span>
             </div>
           </Transition>
         </div>
-        <Keyboard v-model="transaction.amount" variant="ghost" />
+        <Keyboard v-model="keyboardInput" variant="ghost" />
         <div class="grid grid-cols-2 items-center gap-3 py-3">
           <SButton variant="secondary" size="xl">{{ $t("new-expense-actions-skip") }}</SButton>
           <SLinkButton variant="primary" size="xl" href="/new-expense/select-people">
